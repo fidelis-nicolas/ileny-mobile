@@ -18,6 +18,21 @@ device needs the host's LAN IP. On the iOS simulator, which shares the Mac's
 network stack, use `http://localhost:8090/api/v1` instead. Cleartext HTTP is
 permitted only in debug builds, so release builds must use an `https` URL.
 
+### Recruitment review on Android
+
+With the local recruitment Docker stack running, connect the emulator or a USB
+debug device and forward the API and careers ports:
+
+```powershell
+adb reverse tcp:8500 tcp:8500
+adb reverse tcp:8530 tcp:8530
+flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8500/api/v1
+```
+
+Sign in with a demo recruitment account and look under **Home → Your workspace**.
+Ileny shows **Recruitment** and **Internal jobs** according to the signed-in
+account's access. Public jobs and candidate tracking links open in the browser.
+
 ## Release builds
 
 ### One-time setup

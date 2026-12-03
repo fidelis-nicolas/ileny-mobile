@@ -18,10 +18,10 @@ class AuthInterceptor extends Interceptor {
     required TokenStorage tokenStorage,
     required RefreshTokenCallback refresh,
     required void Function() onSessionExpired,
-  })  : _dio = dio,
-        _tokenStorage = tokenStorage,
-        _refresh = refresh,
-        _onSessionExpired = onSessionExpired;
+  }) : _dio = dio,
+       _tokenStorage = tokenStorage,
+       _refresh = refresh,
+       _onSessionExpired = onSessionExpired;
 
   final Dio _dio;
   final TokenStorage _tokenStorage;
@@ -49,20 +49,30 @@ class AuthInterceptor extends Interceptor {
       return;
     }
 
+    final String newToken;
     try {
-      final newToken = await (_refreshInFlight ??= _refresh());
+      newToken = await (_refreshInFlight ??= _refresh());
       _refreshInFlight = null;
-
-      final retryOptions = err.requestOptions
-        ..headers['Authorization'] = 'Bearer $newToken'
-        ..extra['retried'] = true;
-      final response = await _dio.fetch(retryOptions);
-      handler.resolve(response);
     } catch (_) {
       _refreshInFlight = null;
       await _tokenStorage.clear();
       _onSessionExpired();
       handler.next(err);
+      return;
+    }
+    final retryOptions = err.requestOptions
+      ..headers['Authorization'] = 'Bearer $newToken'
+      ..extra['retried'] = true;
+    final data = retryOptions.data;
+    if (data is FormData) retryOptions.data = data.clone();
+    try {
+      handler.resolve(await _dio.fetch(retryOptions));
+    } on DioException catch (retryError) {
+      if (retryError.response?.statusCode == 401) {
+        await _tokenStorage.clear();
+        _onSessionExpired();
+      }
+      handler.next(retryError);
     }
   }
 }

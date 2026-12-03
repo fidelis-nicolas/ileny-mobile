@@ -25,6 +25,7 @@ import 'features/leave/data/leave_repository.dart';
 import 'features/notifications/data/notification_repository.dart';
 import 'features/payroll/data/payroll_repository.dart';
 import 'features/performance/data/performance_repository.dart';
+import 'features/recruitment/data/recruitment_repository.dart';
 import 'features/payslips/data/payslip_repository.dart';
 import 'features/notifications/state/notifications_state.dart';
 import 'features/whistleblow/data/whistleblow_repository.dart';
@@ -73,6 +74,7 @@ void main() async {
   final subscriptionRepository = SubscriptionRepository(dioClient: dioClient);
   final documentRepository = DocumentRepository(dioClient: dioClient);
   final whistleblowRepository = WhistleblowRepository(dioClient: dioClient);
+  final recruitmentRepository = RecruitmentRepository(dioClient: dioClient);
   final notificationsState = NotificationsState(repository: notificationRepository);
   final pushNotificationService = PushNotificationService(
     notificationRepository: notificationRepository,
@@ -109,6 +111,7 @@ void main() async {
     subscriptionRepository: subscriptionRepository,
     documentRepository: documentRepository,
     whistleblowRepository: whistleblowRepository,
+    recruitmentRepository: recruitmentRepository,
     tokenStorage: tokenStorage,
     router: router,
   ));
@@ -132,6 +135,7 @@ class MyApp extends StatelessWidget {
     required this.subscriptionRepository,
     required this.documentRepository,
     required this.whistleblowRepository,
+    required this.recruitmentRepository,
     required this.tokenStorage,
     required this.router,
   });
@@ -151,6 +155,7 @@ class MyApp extends StatelessWidget {
   final SubscriptionRepository subscriptionRepository;
   final DocumentRepository documentRepository;
   final WhistleblowRepository whistleblowRepository;
+  final RecruitmentRepository recruitmentRepository;
   /// Provided so EmployeeAvatar can hand the bearer token to the image loader —
   /// /files/** is authenticated and CachedNetworkImage does not go through dio.
   final TokenStorage tokenStorage;
@@ -177,6 +182,7 @@ class MyApp extends StatelessWidget {
         Provider.value(value: subscriptionRepository),
         Provider.value(value: documentRepository),
         Provider.value(value: whistleblowRepository),
+        Provider.value(value: recruitmentRepository),
         Provider.value(value: tokenStorage),
       ],
       child: MaterialApp.router(

@@ -21,6 +21,9 @@ import '../../employees/screens/profile_screen.dart';
 import '../../payroll/screens/payroll_cycles_screen.dart';
 import '../../performance/screens/my_appraisals_screen.dart';
 import '../../performance/screens/my_goals_screen.dart';
+import '../../recruitment/data/recruitment_repository.dart';
+import '../../recruitment/screens/internal_jobs_screen.dart';
+import '../../recruitment/screens/recruitment_screen.dart';
 import '../../whistleblow/screens/raise_report_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -33,11 +36,20 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   Future<_HomeKpis>? _kpiFuture;
   Future<List<UpcomingBirthdayResponse>>? _birthdaysFuture;
+  Future<RecruitmentAccess>? _recruitmentFuture;
 
   @override
   void initState() {
     super.initState();
     final authState = context.read<AuthState>();
+    if (authState.currentUser?.employeeId != null ||
+        authState.hasAnyPermission(const [
+          'recruitment:manage',
+          'recruitment:review',
+          'recruitment:approve',
+        ])) {
+      _recruitmentFuture = context.read<RecruitmentRepository>().access();
+    }
     // Headcount comes from the employee list and the rate from the daily register, and both
     // accept the department-scoped read — so a head of department gets the same two tiles,
     // counting their own team. The panel hides itself on error, which covers someone holding
@@ -148,6 +160,44 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 28),
           const _SectionHeading('Your workspace'),
           const SizedBox(height: 12),
+          if (_recruitmentFuture != null)
+            FutureBuilder<RecruitmentAccess>(
+              future: _recruitmentFuture,
+              builder: (context, snapshot) {
+                final access = snapshot.data;
+                if (access == null ||
+                    !access.workspace && !access.internalJobs) {
+                  return const SizedBox.shrink();
+                }
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _QuickActionGrid(
+                    actions: [
+                      if (access.workspace)
+                        _QuickAction(
+                          icon: Icons.work_outline,
+                          label: 'Recruitment',
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => RecruitmentScreen(access: access),
+                            ),
+                          ),
+                        ),
+                      if (access.internalJobs)
+                        _QuickAction(
+                          icon: Icons.assignment_outlined,
+                          label: 'Internal jobs',
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const InternalJobsScreen(),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
           // A grid rather than a stack of full-width rows. Six identical bars
           // gave every destination the same weight and read as a settings menu;
           // paired tiles are scannable at a glance and leave vertical room for

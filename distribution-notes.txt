@@ -1,6 +1,5 @@
-ileny mobile 1.0.0 (build 8)
+ileny mobile 1.0.0 (build 9)
 
-- Managers can approve part of a leave request.
-- Super admins and HR managers can scan employee QR cards at a shared attendance kiosk.
-- Subscription history shows plan charges and transaction fees.
-- Employees can leave a check-in note when progress updates are disabled for a goal.
+- Recruiters can review requisitions, job postings and candidates from the mobile app.
+- Staff with access can browse internal jobs and submit applications.
+- Retrying an application after a session refresh keeps the form answers and avoids duplicate submissions.

@@ -29,7 +29,7 @@ class AuthRepository {
         data: {
           'email': email,
           'password': password,
-          if (tenantId != null) 'tenantId': tenantId,
+          'tenantId': ?tenantId,
         },
       );
       final login = LoginResponse.fromJson(response.data!);

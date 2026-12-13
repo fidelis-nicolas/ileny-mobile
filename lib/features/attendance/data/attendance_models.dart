@@ -9,6 +9,8 @@ class AttendanceResponse {
     this.workHours,
     required this.source,
     this.clockOutSource,
+    this.clockInBranch,
+    this.clockOutBranch,
     required this.status,
   });
 
@@ -23,6 +25,8 @@ class AttendanceResponse {
       workHours: (json['workHours'] as num?)?.toDouble(),
       source: json['source'] as String,
       clockOutSource: json['clockOutSource'] as String?,
+      clockInBranch: (json['clockInBranch'] as Map<String, dynamic>?)?['name'] as String?,
+      clockOutBranch: (json['clockOutBranch'] as Map<String, dynamic>?)?['name'] as String?,
       status: json['status'] as String,
     );
   }
@@ -40,8 +44,82 @@ class AttendanceResponse {
   /// How the day was closed, which need not match [source]. Null while still
   /// clocked in, and on records written before the clock-out method was kept.
   final String? clockOutSource;
+  final String? clockInBranch;
+  final String? clockOutBranch;
 
   final String status;
+}
+
+class AttendanceRosterWeek {
+  const AttendanceRosterWeek({required this.today, required this.attendanceDate, required this.days});
+
+  factory AttendanceRosterWeek.fromJson(Map<String, dynamic> json) {
+    return AttendanceRosterWeek(
+      today: json['today'] as String,
+      attendanceDate: json['attendanceDate'] as String,
+      days: (json['days'] as List<dynamic>)
+          .map((entry) => AttendanceRosterDay.fromJson(entry as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+
+  final String today;
+  final String attendanceDate;
+  final List<AttendanceRosterDay> days;
+}
+
+class AttendanceRosterDay {
+  const AttendanceRosterDay({required this.date, required this.availability, this.name, this.startsAt, this.endsAt});
+
+  factory AttendanceRosterDay.fromJson(Map<String, dynamic> json) {
+    return AttendanceRosterDay(
+      date: DateTime.parse(json['date'] as String),
+      availability: json['availability'] as String,
+      name: json['shiftName'] as String?,
+      startsAt: json['startsAt'] as String?,
+      endsAt: json['endsAt'] as String?,
+    );
+  }
+
+  final DateTime date;
+  final String availability;
+  final String? name;
+  final String? startsAt;
+  final String? endsAt;
+}
+
+class AttendanceLocationSchedule {
+  const AttendanceLocationSchedule({required this.today, this.primaryBranch, required this.assignments});
+
+  factory AttendanceLocationSchedule.fromJson(Map<String, dynamic> json) {
+    return AttendanceLocationSchedule(
+      today: json['today'] as String,
+      primaryBranch: (json['primaryBranch'] as Map<String, dynamic>?)?['name'] as String?,
+      assignments: (json['assignments'] as List<dynamic>)
+          .map((entry) => AttendanceBranchAssignment.fromJson(entry as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+
+  final String today;
+  final String? primaryBranch;
+  final List<AttendanceBranchAssignment> assignments;
+}
+
+class AttendanceBranchAssignment {
+  const AttendanceBranchAssignment({required this.branch, required this.startsOn, required this.endsOn});
+
+  factory AttendanceBranchAssignment.fromJson(Map<String, dynamic> json) {
+    return AttendanceBranchAssignment(
+      branch: (json['branch'] as Map<String, dynamic>)['name'] as String,
+      startsOn: DateTime.parse(json['startsOn'] as String),
+      endsOn: DateTime.parse(json['endsOn'] as String),
+    );
+  }
+
+  final String branch;
+  final DateTime startsOn;
+  final DateTime endsOn;
 }
 
 /// A correction request and its approval state. Note there is no field for

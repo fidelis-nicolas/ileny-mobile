@@ -14,9 +14,7 @@ class AttendanceRepository {
   /// Self-service clock-in: omits `employeeId` so the backend resolves the
   /// employee from the authenticated user rather than trusting a client-sent
   /// id. `source: GEOFENCE` makes the backend verify `latitude`/`longitude`
-  /// against the employee's branch radius (see `AttendanceService
-  /// .validateAttendanceSource`); it rejects with a 403/400 message this
-  /// client surfaces as-is (e.g. "You are outside the branch geofence").
+  /// against the geofences of the employee's permitted branches.
   Future<AttendanceResponse> clockIn({
     required double latitude,
     required double longitude,
@@ -29,9 +27,7 @@ class AttendanceRepository {
   }
 
   /// QR clock-in: the employee scans the code posted at their branch and the
-  /// backend checks the scanned token against the branch *it* has on file for
-  /// them. No position is sent — `QR_CODE` validation is token-only, so being
-  /// physically at the branch is proven by having scanned its code.
+  /// backend checks the token against the employee's permitted branches.
   ///
   /// The backend gates this on a paid subscription and on `QR_CODE` being in
   /// the tenant's `allowedAttendanceSources`; both refusals come back as 403s
@@ -59,8 +55,7 @@ class AttendanceRepository {
   ///
   /// The evidence still has to match the method — GEOFENCE needs
   /// `latitude`/`longitude` inside the branch radius, QR_CODE a freshly scanned
-  /// [qrToken]. Omit all three and the backend reads the clock-in's own source,
-  /// which is how a day opened by hand or by a biometric device is closed.
+  /// [qrToken]. The backend uses the clock-in's source when no method or proof is supplied.
   Future<AttendanceResponse> clockOut(
     String employeeId, {
     String? source,
@@ -72,14 +67,36 @@ class AttendanceRepository {
       final response = await _dioClient.dio.post<Map<String, dynamic>>(
         '/attendance/$employeeId/clock-out',
         data: {
-          if (source != null) 'source': source,
-          if (latitude != null) 'latitude': latitude,
-          if (longitude != null) 'longitude': longitude,
-          if (qrToken != null) 'qrToken': qrToken,
+          'source': ?source,
+          'latitude': ?latitude,
+          'longitude': ?longitude,
+          'qrToken': ?qrToken,
         },
       );
       return AttendanceResponse.fromJson(response.data!);
     } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  Future<AttendanceRosterWeek?> myRoster() async {
+    try {
+      final response = await _dioClient.dio.get<Map<String, dynamic>>('/attendance/roster/me');
+      return AttendanceRosterWeek.fromJson(response.data!);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return null;
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  Future<AttendanceLocationSchedule?> myLocationSchedule() async {
+    try {
+      final response = await _dioClient.dio.get<Map<String, dynamic>>(
+        '/attendance/location-assignments/me',
+      );
+      return AttendanceLocationSchedule.fromJson(response.data!);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return null;
       throw ApiException.fromDioException(e);
     }
   }

@@ -77,8 +77,8 @@ class LeaveRepository {
       final response = await _dioClient.dio.get<Map<String, dynamic>>(
         '/leave/requests',
         queryParameters: {
-          if (employeeId != null) 'employeeId': employeeId,
-          if (status != null) 'status': status,
+          'employeeId': ?employeeId,
+          'status': ?status,
           'page': page,
           'size': size,
         },

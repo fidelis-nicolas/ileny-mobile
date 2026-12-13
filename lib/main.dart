@@ -24,6 +24,7 @@ import 'features/employees/data/employee_repository.dart';
 import 'features/leave/data/leave_repository.dart';
 import 'features/notifications/data/notification_repository.dart';
 import 'features/payroll/data/payroll_repository.dart';
+import 'features/policies/policy_repository.dart';
 import 'features/performance/data/performance_repository.dart';
 import 'features/recruitment/data/recruitment_repository.dart';
 import 'features/payslips/data/payslip_repository.dart';
@@ -73,6 +74,7 @@ void main() async {
   final payrollRepository = PayrollRepository(dioClient: dioClient);
   final subscriptionRepository = SubscriptionRepository(dioClient: dioClient);
   final documentRepository = DocumentRepository(dioClient: dioClient);
+  final policyRepository = PolicyRepository(dioClient: dioClient);
   final whistleblowRepository = WhistleblowRepository(dioClient: dioClient);
   final recruitmentRepository = RecruitmentRepository(dioClient: dioClient);
   final notificationsState = NotificationsState(repository: notificationRepository);
@@ -110,6 +112,7 @@ void main() async {
     payrollRepository: payrollRepository,
     subscriptionRepository: subscriptionRepository,
     documentRepository: documentRepository,
+    policyRepository: policyRepository,
     whistleblowRepository: whistleblowRepository,
     recruitmentRepository: recruitmentRepository,
     tokenStorage: tokenStorage,
@@ -134,6 +137,7 @@ class MyApp extends StatelessWidget {
     required this.payrollRepository,
     required this.subscriptionRepository,
     required this.documentRepository,
+    required this.policyRepository,
     required this.whistleblowRepository,
     required this.recruitmentRepository,
     required this.tokenStorage,
@@ -154,6 +158,7 @@ class MyApp extends StatelessWidget {
   final PayrollRepository payrollRepository;
   final SubscriptionRepository subscriptionRepository;
   final DocumentRepository documentRepository;
+  final PolicyRepository policyRepository;
   final WhistleblowRepository whistleblowRepository;
   final RecruitmentRepository recruitmentRepository;
   /// Provided so EmployeeAvatar can hand the bearer token to the image loader —
@@ -181,6 +186,7 @@ class MyApp extends StatelessWidget {
         Provider.value(value: payrollRepository),
         Provider.value(value: subscriptionRepository),
         Provider.value(value: documentRepository),
+        Provider.value(value: policyRepository),
         Provider.value(value: whistleblowRepository),
         Provider.value(value: recruitmentRepository),
         Provider.value(value: tokenStorage),

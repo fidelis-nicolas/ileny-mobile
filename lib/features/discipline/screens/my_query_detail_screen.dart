@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/network/api_exception.dart';
@@ -27,17 +28,23 @@ class MyQueryDetailScreen extends StatefulWidget {
 
 class _MyQueryDetailScreenState extends State<MyQueryDetailScreen> {
   late Future<DisciplinaryCaseResponse> _future;
+  late Future<DateTime?> _replyDeadline;
 
   @override
   void initState() {
     super.initState();
-    _future = context.read<DisciplineRepository>().myCase(widget.caseId);
+    _loadCase();
+  }
+
+  void _loadCase() {
+    final repository = context.read<DisciplineRepository>();
+    _future = repository.myCase(widget.caseId);
+    _replyDeadline = repository.myReplyDeadline(widget.caseId).onError<ApiException>((_, _) => null);
   }
 
   Future<void> _reload() async {
-    final future = context.read<DisciplineRepository>().myCase(widget.caseId);
-    setState(() => _future = future);
-    await future;
+    setState(_loadCase);
+    await _future;
   }
 
   Future<void> _openConversation(DisciplinaryCaseResponse item) async {
@@ -155,6 +162,18 @@ class _MyQueryDetailScreenState extends State<MyQueryDetailScreen> {
                 ],
 
                 const SizedBox(height: 24),
+                FutureBuilder<DateTime?>(
+                  future: _replyDeadline,
+                  builder: (context, snapshot) {
+                    final deadline = snapshot.data;
+                    if (deadline == null) return const SizedBox.shrink();
+                    final label = DateFormat.yMMMd().add_jm().format(deadline);
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text('Response deadline $label'),
+                    );
+                  },
+                ),
                 FilledButton.icon(
                   onPressed: () => _openConversation(item),
                   icon: const Icon(Icons.forum_outlined),

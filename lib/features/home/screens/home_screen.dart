@@ -19,6 +19,7 @@ import '../../employees/screens/directory_screen.dart';
 import '../../employees/screens/employee_avatar.dart';
 import '../../employees/screens/profile_screen.dart';
 import '../../payroll/screens/payroll_cycles_screen.dart';
+import '../../policies/my_policies_screen.dart';
 import '../../performance/screens/my_appraisals_screen.dart';
 import '../../performance/screens/my_goals_screen.dart';
 import '../../recruitment/data/recruitment_repository.dart';
@@ -240,6 +241,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 label: 'My Documents',
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const MyDocumentsScreen()),
+                ),
+              ),
+              _QuickAction(
+                icon: Icons.menu_book_outlined,
+                label: 'My Policies',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const MyPoliciesScreen()),
                 ),
               ),
               // Also ungated, and deliberately so — gating the ability to raise a concern would

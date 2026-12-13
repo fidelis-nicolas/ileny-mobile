@@ -37,6 +37,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   bool _readDenied = false;
   final _historyKey = GlobalKey<PaginatedListViewState<AttendanceResponse>>();
   final _locationService = LocationService();
+  late Future<AttendanceLocationSchedule?> _locationSchedule;
+  late Future<AttendanceRosterWeek?> _roster;
+  String? _overnightDate;
 
   String get _employeeId => context.read<AuthState>().currentUser!.employeeId!;
 
@@ -47,37 +50,41 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   }
 
   Future<void> _loadToday() async {
+    final repository = context.read<AttendanceRepository>();
+    final locationSchedule = repository.myLocationSchedule().onError<ApiException>((_, _) => null);
+    final roster = repository.myRoster().onError<ApiException>((_, _) => null);
     setState(() {
       _loadingToday = true;
       _todayError = null;
+      _locationSchedule = locationSchedule;
+      _roster = roster;
     });
-    final repository = context.read<AttendanceRepository>();
-    final now = DateTime.now();
     try {
-      // A month worth of records, not one. GET /attendance/employee/{id} applies
-      // no ORDER BY, so a page is an arbitrary subset of the history and asking
-      // for a single row almost never returns the record for today. That is what
-      // made this screen read "Not clocked in" while the web page showed the same
-      // day clocked in; the web client fetches 31 for the same reason. Still a
-      // workaround rather than a fix: until the endpoint sorts by attendanceDate,
-      // an employee with more records than the page size can miss today anyway.
+      // Include yesterday because an ongoing overnight shift is filed under its start date.
       final history = await repository.history(_employeeId, page: 0, size: 31);
+      final rosterWeek = await roster;
+      final locations = await locationSchedule;
+      final now = DateTime.tryParse(rosterWeek?.today ?? locations?.today ?? '') ?? DateTime.now();
       final summary =
           await repository.summary(_employeeId, month: now.month, year: now.year);
       final todayIso = DateFormat('yyyy-MM-dd').format(now);
+      final workDate = rosterWeek?.attendanceDate ?? todayIso;
       AttendanceResponse? today;
       for (final record in history.content) {
-        if (record.attendanceDate == todayIso) {
+        if (record.attendanceDate == workDate) {
           today = record;
           break;
         }
       }
+      if (!mounted) return;
       setState(() {
         _today = today;
+        _overnightDate = workDate == todayIso ? null : workDate;
         _summary = summary;
         _readDenied = false;
       });
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() {
         _readDenied = e.statusCode == 403;
         _todayError = e.message;
@@ -272,12 +279,30 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             _TodayCard(
               loading: _loadingToday,
               today: _today,
+              overnightDate: _overnightDate,
               error: _readDenied ? null : _todayError,
               clocking: _clocking,
               onClockIn: _clockIn,
               onClockInWithQrCode: _clockInWithQrCode,
               onClockOut: _clockOut,
               onClockOutWithQrCode: _clockOutWithQrCode,
+            ),
+            FutureBuilder<AttendanceRosterWeek?>(
+              future: _roster,
+              builder: (context, snapshot) {
+                final roster = snapshot.data;
+                return roster == null ? const SizedBox.shrink() : _RosterCard(roster: roster);
+              },
+            ),
+            FutureBuilder<AttendanceLocationSchedule?>(
+              future: _locationSchedule,
+              builder: (context, snapshot) {
+                final schedule = snapshot.data;
+                if (schedule == null || (schedule.primaryBranch == null && schedule.assignments.isEmpty)) {
+                  return const SizedBox.shrink();
+                }
+                return _LocationSchedule(schedule: schedule);
+              },
             ),
             if (_readDenied) ...[
               const SizedBox(height: 12),
@@ -340,6 +365,7 @@ class _TodayCard extends StatelessWidget {
   const _TodayCard({
     required this.loading,
     required this.today,
+    required this.overnightDate,
     required this.error,
     required this.clocking,
     required this.onClockIn,
@@ -350,6 +376,7 @@ class _TodayCard extends StatelessWidget {
 
   final bool loading;
   final AttendanceResponse? today;
+  final String? overnightDate;
   final String? error;
   final bool clocking;
   final VoidCallback onClockIn;
@@ -359,8 +386,8 @@ class _TodayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final clockedIn = today != null && today!.clockOut == null;
-    final completed = today != null && today!.clockOut != null;
+    final clockedIn = today?.clockIn != null && today?.clockOut == null;
+    final completed = today?.clockOut != null;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -372,7 +399,7 @@ class _TodayCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            "Today",
+            overnightDate == null ? 'Today' : 'Overnight shift from $overnightDate',
             style: TextStyle(color: context.palette.textMuted, fontSize: 13),
           ),
           const SizedBox(height: 6),
@@ -390,6 +417,8 @@ class _TodayCard extends StatelessWidget {
               color: context.palette.primary,
             ),
           ),
+          if (today?.clockInBranch case final branch?) Text('Clock-in branch $branch'),
+          if (today?.clockOutBranch case final branch?) Text('Clock-out branch $branch'),
           if (error != null) ...[
             const SizedBox(height: 8),
             Text(error!, style: TextStyle(color: context.palette.danger, fontSize: 12)),
@@ -398,7 +427,7 @@ class _TodayCard extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: clocking || completed
+              onPressed: loading || clocking || completed
                   ? null
                   : clockedIn
                       ? onClockOut
@@ -449,6 +478,77 @@ class _TodayCard extends StatelessWidget {
     final parsed = DateTime.tryParse(iso)?.toLocal();
     if (parsed == null) return '';
     return DateFormat('h:mm a').format(parsed);
+  }
+}
+
+class _RosterCard extends StatelessWidget {
+  const _RosterCard({required this.roster});
+
+  final AttendanceRosterWeek roster;
+
+  String _label(AttendanceRosterDay day) {
+    final start = day.startsAt;
+    final end = day.endsAt;
+    final hours = start == null || end == null ? null
+        : '${start.substring(11, 16)} to ${end.substring(11, 16)}${start.substring(0, 10) == end.substring(0, 10) ? '' : ' next day'}';
+    final status = switch (day.availability) {
+      'LEAVE' => 'Approved leave',
+      'HOLIDAY' => 'Holiday',
+      'REST' => 'Day off',
+      _ => null,
+    };
+    return [?day.name, ?hours, ?status,
+      if (day.name == null && status == null) 'Usual hours'].join(' · ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final date = DateFormat('EEE, d MMM');
+    return Card(
+      margin: const EdgeInsets.only(top: 16),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('My roster', style: Theme.of(context).textTheme.titleSmall),
+            for (final day in roster.days)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text('${date.format(day.date)} · ${_label(day)}'),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LocationSchedule extends StatelessWidget {
+  const _LocationSchedule({required this.schedule});
+
+  final AttendanceLocationSchedule schedule;
+
+  @override
+  Widget build(BuildContext context) {
+    final dates = DateFormat.yMMMd();
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Clock-in locations', style: Theme.of(context).textTheme.titleSmall),
+          if (schedule.primaryBranch case final branch?) Text('$branch (primary)'),
+          for (final assignment in schedule.assignments)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(assignment.startsOn == assignment.endsOn
+                  ? '${assignment.branch} · ${dates.format(assignment.startsOn)}'
+                  : '${assignment.branch} · ${dates.format(assignment.startsOn)} to ${dates.format(assignment.endsOn)}'),
+            ),
+        ],
+      ),
+    );
   }
 }
 

@@ -27,7 +27,7 @@ class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
 
     setState(() => _busyIds.add(request.id));
     try {
-      await context.read<LeaveRepository>().approve(
+      final result = await context.read<LeaveRepository>().approve(
         request.id,
         approvedDays: decision.approvedDays,
         comment: decision.comment,
@@ -37,7 +37,9 @@ class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              decision.approvedDays < request.daysRequested
+              result.status == 'PENDING'
+                  ? 'Approval recorded. The request is with the next approver.'
+                  : decision.approvedDays < request.daysRequested
                   ? '${decision.approvedDays} of ${request.daysRequested.toInt()} days approved.'
                   : 'Leave request approved.',
             ),

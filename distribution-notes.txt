@@ -1,5 +1,5 @@
-ileny mobile 1.0.0 (build 9)
+ileny mobile 1.0.1 (build 10)
 
-- Recruiters can review requisitions, job postings and candidates from the mobile app.
-- Staff with access can browse internal jobs and submit applications.
-- Retrying an application after a session refresh keeps the form answers and avoids duplicate submissions.
+- Staff can check their shifts and assigned work locations, and acknowledge updated policies.
+- Managers can review leave requests from the app.
+- Payroll previews show employer contributions and the total cost to the company.

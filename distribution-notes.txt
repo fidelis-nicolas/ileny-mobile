@@ -1,5 +1,5 @@
-ileny mobile 1.0.1 (build 10)
+ileny mobile 1.0.2 (build 11)
 
-- Staff can check their shifts and assigned work locations, and acknowledge updated policies.
-- Managers can review leave requests from the app.
-- Payroll previews show employer contributions and the total cost to the company.
+- Opening the app without a connection now offers to try again instead of asking you to sign in.
+- A brief loss of signal no longer signs you out.
+- Your sign-in is stored more securely on your phone and is no longer included in device backups.

@@ -9,6 +9,10 @@ import '../storage/token_storage.dart';
 
 typedef RefreshTokenCallback = Future<String> Function();
 
+/// Whether the server refused the refresh cookie — the one failure that ends a session.
+/// Anything else (no signal, a timeout, a 5xx during a deploy) says nothing about the session.
+bool isSessionRejected(DioException error) => error.response?.statusCode == 401;
+
 /// Injects the bearer token on every request and, on a 401, runs the
 /// refresh-and-retry dance exactly once per failure — concurrent 401s
 /// share a single in-flight refresh instead of each firing their own.
@@ -51,12 +55,20 @@ class AuthInterceptor extends Interceptor {
 
     final String newToken;
     try {
-      newToken = await (_refreshInFlight ??= _refresh());
-      _refreshInFlight = null;
+      // Cleared by the future itself when it settles, not by each waiter on resuming — a
+      // waiter resuming late would otherwise wipe out a newer refresh started meanwhile.
+      newToken = await (_refreshInFlight ??=
+          _refresh().whenComplete(() => _refreshInFlight = null));
+    } on DioException catch (refreshError) {
+      if (isSessionRejected(refreshError)) {
+        await _tokenStorage.clear();
+        _onSessionExpired();
+      }
+      // Offline, timed out or a server error: the session may be fine, so only this request
+      // fails and the next one tries again.
+      handler.next(err);
+      return;
     } catch (_) {
-      _refreshInFlight = null;
-      await _tokenStorage.clear();
-      _onSessionExpired();
       handler.next(err);
       return;
     }

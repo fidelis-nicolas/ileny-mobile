@@ -1,5 +1,7 @@
-ileny mobile 1.0.2 (build 11)
+ileny mobile 1.1.0 (build 12)
 
-- Opening the app without a connection now offers to try again instead of asking you to sign in.
-- A brief loss of signal no longer signs you out.
-- Your sign-in is stored more securely on your phone and is no longer included in device backups.
+- A new look for the new year: calmer colours, clearer type, and a dark mode that matches your phone.
+- Five tabs instead of six: Home, Leave, Pay, Inbox and Me. Notifications and announcements now share the Inbox, and everything from the old home screen is under Me.
+- Clock in straight from Home. The button shows your organisation's time, not your phone's.
+- If your signal drops while you clock in, the app tries again without recording you twice.
+- Dates and amounts are easier to read: "18 Dec", "08:47", "₦238,400".

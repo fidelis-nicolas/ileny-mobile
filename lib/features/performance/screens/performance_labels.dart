@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/format/formatters.dart';
 
 /// Display helpers shared by the performance screens.
 ///
@@ -46,7 +46,7 @@ String criterionTypeLabel(String type) => _criterionTypeLabels[type] ?? type;
 String formatPerformanceDate(String iso) {
   final date = DateTime.tryParse(iso);
   if (date == null) return iso;
-  return DateFormat('d MMM y').format(date);
+  return formatDay(date);
 }
 
 /// Colour tracks how much attention the item still needs — amber while someone

@@ -10,6 +10,7 @@ import '../../../core/format/money.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../data/payslip_models.dart';
+import '../../../core/format/formatters.dart';
 import '../data/payslip_repository.dart';
 
 /// Downloads the PDF into the app's cache dir and hands it to whatever PDF
@@ -68,7 +69,7 @@ class _PayslipDetailScreenState extends State<PayslipDetailScreen> {
           const SizedBox(height: 20),
           if (generatedAt != null)
             Text(
-              'Generated ${DateFormat('MMM d, yyyy').format(generatedAt)}',
+              'Generated ${formatDay(generatedAt)}',
               style: TextStyle(color: context.palette.textMuted, fontSize: 12),
             ),
           const SizedBox(height: 32),

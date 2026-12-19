@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../data/attendance_models.dart';
+import '../../../core/format/formatters.dart';
 import '../data/attendance_repository.dart';
 
 /// Tier A: tenant-wide attendance for a chosen day — there's no team/manager
@@ -81,7 +81,7 @@ class _TeamAttendanceScreenState extends State<TeamAttendanceScreen> {
               padding: const EdgeInsets.all(20),
               children: [
                 Text(
-                  DateFormat('EEEE, MMM d, yyyy').format(_date),
+                  formatLongDay(_date),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../data/subscription_models.dart';
+import '../../../core/format/formatters.dart';
 import '../data/subscription_repository.dart';
 
 /// What the organisation is paying for, when it renews, and what has been
@@ -190,7 +191,7 @@ String _money(double? amount) {
 String _formatDate(String iso) {
   final date = DateTime.tryParse(iso)?.toLocal();
   if (date == null) return iso;
-  return DateFormat('d MMM y').format(date);
+  return formatDay(date);
 }
 
 class _SubscriptionView {

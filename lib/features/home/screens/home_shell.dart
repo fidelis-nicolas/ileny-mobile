@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../announcements/screens/announcements_screen.dart';
-import '../../attendance/screens/attendance_screen.dart';
+import '../../../core/theme/ileny_theme.dart';
+import '../../inbox/inbox_screen.dart';
 import '../../leave/screens/leave_screen.dart';
-import '../../notifications/screens/notifications_screen.dart';
+import '../../me/me_screen.dart';
 import '../../notifications/state/notifications_state.dart';
 import '../../payslips/screens/payslips_screen.dart';
 import 'home_screen.dart';
 
-/// App shell for the signed-in session: bottom nav across the six
-/// top-level destinations from plan.txt Phase 0. All six are wired up as
-/// of Phase 3.
+/// App shell for the signed-in session: the design's five tabs (Home, Leave, Pay, Inbox, Me).
+///
+/// The six tabs this replaced are all still here: Time is the clock on Home and "My attendance"
+/// under Me; News and Alerts are the two halves of Inbox. Five fit a narrow phone with every
+/// label in full, which six did not.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -25,45 +26,35 @@ class _HomeShellState extends State<HomeShell> {
 
   static const _destinations = [
     HomeScreen(),
-    AttendanceScreen(),
     LeaveScreen(),
     PayslipsScreen(),
-    AnnouncementsScreen(),
-    NotificationsScreen(),
+    InboxScreen(),
+    MeScreen(),
   ];
 
   @override
   Widget build(BuildContext context) {
     final unreadCount = context.watch<NotificationsState>().unreadCount;
+    final c = context.il;
+
+    // The design's unread mark is a small copper dot, not a count in a red pill.
+    Widget inboxIcon(IconData icon) => Badge(
+          isLabelVisible: unreadCount > 0,
+          smallSize: 8,
+          backgroundColor: c.attention,
+          child: Icon(icon),
+        );
 
     return Scaffold(
       body: IndexedStack(index: _index, children: _destinations),
-      // A hairline above the bar instead of a shadow: the bar is the same
-      // colour as a card, and on the warm paper background a shadow here reads
-      // as grime rather than as depth.
+      // A hairline above the bar instead of a shadow (lines, not boxes).
       bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: context.palette.border)),
-        ),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: c.line))),
         child: NavigationBar(
           selectedIndex: _index,
           onDestinationSelected: (index) => setState(() => _index = index),
           destinations: [
-            const NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
-              label: 'Home',
-            ),
-            // Six destinations is one past what a NavigationBar comfortably
-            // labels on a narrow phone, so the longer names are shortened
-            // rather than left to overflow: Attendance/Announcements/
-            // Notifications become Time/News/Alerts. The screens themselves
-            // keep their full titles in the AppBar.
-            const NavigationDestination(
-              icon: Icon(Icons.schedule_outlined),
-              selectedIcon: Icon(Icons.schedule_rounded),
-              label: 'Time',
-            ),
+            const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
             const NavigationDestination(
               icon: Icon(Icons.event_available_outlined),
               selectedIcon: Icon(Icons.event_available_rounded),
@@ -72,26 +63,15 @@ class _HomeShellState extends State<HomeShell> {
             const NavigationDestination(
               icon: Icon(Icons.receipt_long_outlined),
               selectedIcon: Icon(Icons.receipt_long_rounded),
-              label: 'Payslips',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.campaign_outlined),
-              selectedIcon: Icon(Icons.campaign_rounded),
-              label: 'News',
+              label: 'Pay',
             ),
             NavigationDestination(
-              icon: Badge(
-                isLabelVisible: unreadCount > 0,
-                label: Text('$unreadCount'),
-                child: const Icon(Icons.notifications_outlined),
-              ),
-              selectedIcon: Badge(
-                isLabelVisible: unreadCount > 0,
-                label: Text('$unreadCount'),
-                child: const Icon(Icons.notifications_rounded),
-              ),
-              label: 'Alerts',
+              icon: inboxIcon(Icons.inbox_outlined),
+              selectedIcon: inboxIcon(Icons.inbox_rounded),
+              label: 'Inbox',
+              tooltip: unreadCount > 0 ? 'Inbox, $unreadCount unread' : 'Inbox',
             ),
+            const NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person_rounded), label: 'Me'),
           ],
         ),
       ),

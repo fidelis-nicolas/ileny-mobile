@@ -1,5 +1,6 @@
 // ignore_for_file: prefer_initializing_formals
 import 'package:dio/dio.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/dio_client.dart';
@@ -36,15 +37,41 @@ class AttendanceRepository {
     return _clockIn({'source': 'QR_CODE', 'qrToken': qrToken});
   }
 
-  Future<AttendanceResponse> _clockIn(Map<String, dynamic> data) async {
+  Future<AttendanceResponse> _clockIn(Map<String, dynamic> data) {
+    return _punch('/attendance/clock-in', data);
+  }
+
+  /// Sends one tap of the clock button. The tap gets one Idempotency-Key, and a request that
+  /// never got an answer (the connection dropped, or the reply timed out) is sent once more with
+  /// the same key: the server recognises it and returns the record the first one made, instead
+  /// of "Already clocked in today". A refusal the server did answer is never retried.
+  Future<AttendanceResponse> _punch(String path, Map<String, dynamic> data) async {
+    final options = Options(headers: {'Idempotency-Key': const Uuid().v4()});
+    for (var attempt = 1; ; attempt++) {
+      try {
+        final response = await _dioClient.dio.post<Map<String, dynamic>>(path, data: data, options: options);
+        return AttendanceResponse.fromJson(response.data!);
+      } on DioException catch (e) {
+        final unanswered = e.type == DioExceptionType.connectionError ||
+            e.type == DioExceptionType.receiveTimeout ||
+            e.type == DioExceptionType.sendTimeout ||
+            e.type == DioExceptionType.connectionTimeout;
+        if (unanswered && attempt < 2) continue;
+        throw ApiException.fromDioException(e);
+      }
+    }
+  }
+
+  /// The server's time in the organisation's timezone, for the clock face. Null when the server
+  /// is older than this endpoint, and the face then falls back to the phone's clock.
+  Future<ServerTime?> serverTime() async {
     try {
-      final response = await _dioClient.dio.post<Map<String, dynamic>>(
-        '/attendance/clock-in',
-        data: data,
-      );
-      return AttendanceResponse.fromJson(response.data!);
-    } on DioException catch (e) {
-      throw ApiException.fromDioException(e);
+      final response = await _dioClient.dio.get<Map<String, dynamic>>('/time');
+      return ServerTime.fromJson(response.data!);
+    } on DioException {
+      return null;
+    } on FormatException {
+      return null;
     }
   }
 
@@ -62,21 +89,13 @@ class AttendanceRepository {
     double? latitude,
     double? longitude,
     String? qrToken,
-  }) async {
-    try {
-      final response = await _dioClient.dio.post<Map<String, dynamic>>(
-        '/attendance/$employeeId/clock-out',
-        data: {
-          'source': ?source,
-          'latitude': ?latitude,
-          'longitude': ?longitude,
-          'qrToken': ?qrToken,
-        },
-      );
-      return AttendanceResponse.fromJson(response.data!);
-    } on DioException catch (e) {
-      throw ApiException.fromDioException(e);
-    }
+  }) {
+    return _punch('/attendance/$employeeId/clock-out', {
+      'source': ?source,
+      'latitude': ?latitude,
+      'longitude': ?longitude,
+      'qrToken': ?qrToken,
+    });
   }
 
   Future<AttendanceRosterWeek?> myRoster() async {

@@ -190,3 +190,31 @@ class AttendanceSummaryResponse {
   final int daysLate;
   final double totalWorkHours;
 }
+
+/// `GET /time`: the server's moment and the organisation's timezone.
+///
+/// [now] keeps the organisation's UTC offset (e.g. +01:00) separately from the instant, because
+/// the clock face shows the organisation's wall time, not the phone's, and [DateTime] alone
+/// can only be UTC or the phone's own zone.
+class ServerTime {
+  ServerTime({required this.instant, required this.offset, required this.timezone});
+
+  final DateTime instant;
+  final Duration offset;
+  final String timezone;
+
+  factory ServerTime.fromJson(Map<String, dynamic> json) {
+    final now = json['now'] as String;
+    final match = RegExp(r'([+-])(\d{2}):(\d{2})$').firstMatch(now);
+    var offset = Duration.zero;
+    if (match != null) {
+      offset = Duration(hours: int.parse(match.group(2)!), minutes: int.parse(match.group(3)!));
+      if (match.group(1) == '-') offset = -offset;
+    }
+    return ServerTime(
+      instant: DateTime.parse(now).toUtc(),
+      offset: offset,
+      timezone: json['timezone'] as String? ?? '',
+    );
+  }
+}

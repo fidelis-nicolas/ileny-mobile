@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../data/announcement_models.dart';
 import '../data/announcement_repository.dart';
+import '../../../core/format/formatters.dart';
 import '../widgets/poll_card.dart';
 
 class AnnouncementDetailScreen extends StatefulWidget {
@@ -51,7 +51,7 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
           Text(
             [
               if (announcement.authorName.isNotEmpty) announcement.authorName,
-              if (date != null) DateFormat('MMM d, yyyy · h:mm a').format(date),
+              if (date != null) formatMoment(date),
             ].join(' · '),
             style: TextStyle(color: context.palette.textMuted, fontSize: 12),
           ),

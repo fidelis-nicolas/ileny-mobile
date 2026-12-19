@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../data/whistleblow_models.dart';
+import '../../../core/format/formatters.dart';
 import '../data/whistleblow_repository.dart';
 
 /// Following a report with the case code and passphrase issued when it was filed.
@@ -248,5 +248,5 @@ class _MessageBubble extends StatelessWidget {
 String _formatDate(String iso) {
   final date = DateTime.tryParse(iso);
   if (date == null) return iso;
-  return DateFormat('d MMM y').format(date.toLocal());
+  return formatDay(date.toLocal());
 }

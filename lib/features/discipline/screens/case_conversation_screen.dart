@@ -7,6 +7,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/attachment_button.dart';
 import '../data/discipline_models.dart';
+import '../../../core/format/formatters.dart';
 import '../data/discipline_repository.dart';
 
 /// The conversation on a disciplinary case: the employee's answer to a query,
@@ -253,7 +254,7 @@ class _ResponseBubble extends StatelessWidget {
   String _timestamp(String iso) {
     final date = DateTime.tryParse(iso)?.toLocal();
     if (date == null) return '';
-    return DateFormat('MMM d, h:mm a').format(date);
+    return formatMoment(date);
   }
 
   /// Sortable date for the saved attachment's filename, so a folder of them

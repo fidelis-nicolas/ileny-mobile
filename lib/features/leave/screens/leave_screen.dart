@@ -5,7 +5,6 @@ import '../../../core/auth/roles.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/theme/ileny_theme.dart';
 import '../../../core/network/api_exception.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/paginated_list_view.dart';
 import '../../auth/state/auth_state.dart';
 import '../data/leave_models.dart';
@@ -99,11 +98,6 @@ class _LeaveScreenState extends State<LeaveScreen> {
             ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openRequestForm,
-        icon: const Icon(Icons.add),
-        label: const Text('Request'),
-      ),
       body: RefreshIndicator(
         onRefresh: () async {
           await _loadBalances();
@@ -112,46 +106,31 @@ class _LeaveScreenState extends State<LeaveScreen> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Text(
-              'Balances',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: context.palette.primary,
-              ),
-            ),
-            const SizedBox(height: 8),
+            // The design leads with one big figure (annual leave, or the largest allowance), then
+            // "Ask for leave" as the one main button, then the other balances as thin bars.
             if (_loadingBalances)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 20),
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (_balancesError != null)
-              Text(
-                _balancesError!,
-                style: TextStyle(color: context.palette.danger),
-              )
+              Text(_balancesError!, style: TextStyle(color: context.il.attentionInk))
             else if (_balances.isEmpty)
-              Text(
-                'No leave balances set up yet.',
-                style: TextStyle(color: context.palette.textMuted),
-              )
+              Text('No leave balances set up yet.', style: TextStyle(color: context.il.inkMuted))
             else
-              ..._balances.map(
-                (b) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _BalanceCard(balance: b),
-                ),
-              ),
-            const SizedBox(height: 16),
-            Text(
-              'History',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: context.palette.primary,
-              ),
+              _HeadlineBalance(balance: headlineBalance(_balances)!),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: FilledButton(onPressed: _openRequestForm, child: const Text('Ask for leave')),
             ),
+            const SizedBox(height: 8),
+            if (!_loadingBalances && _balancesError == null)
+              for (final b in _balances.where((b) => b != headlineBalance(_balances)))
+                BalanceBar(label: b.leaveTypeName, left: b.remainingDays.round(), total: b.totalDays.round()),
+            const SizedBox(height: 32),
+            const SectionHeader('Your requests'),
             const SizedBox(height: 8),
             SizedBox(
               height: 420,
@@ -174,30 +153,41 @@ class _LeaveScreenState extends State<LeaveScreen> {
   }
 }
 
-class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({required this.balance});
+/// The allowance people mean by "how much leave have I got": annual leave if there is a type by
+/// that name, otherwise the largest allowance.
+LeaveBalanceResponse? headlineBalance(List<LeaveBalanceResponse> balances) {
+  if (balances.isEmpty) return null;
+  for (final b in balances) {
+    if (b.leaveTypeName.toLowerCase().contains('annual')) return b;
+  }
+  return ([...balances]..sort((a, b) => b.totalDays.compareTo(a.totalDays))).first;
+}
+
+/// "12 days of annual leave left", the figure in the design's large tabular digits.
+class _HeadlineBalance extends StatelessWidget {
+  const _HeadlineBalance({required this.balance});
 
   final LeaveBalanceResponse balance;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: context.il.line))),
-      child: Row(
+    final c = context.il;
+    final left = balance.remainingDays;
+    final figure = left == left.roundToDouble() ? left.round().toString() : left.toString();
+    return Semantics(
+      label: '${formatDays(left)} of ${balance.leaveTypeName.toLowerCase()} left',
+      excludeSemantics: true,
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.end,
+        spacing: 8,
         children: [
-          Expanded(
+          Text(figure, style: tabular.copyWith(fontSize: 64, height: 1, fontWeight: FontWeight.w500, color: c.ink, letterSpacing: -2)),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
             child: Text(
-              balance.leaveTypeName,
-              style: TextStyle(
-                fontWeight: FontWeight.w500,
-                color: context.il.ink,
-              ),
+              '${left == 1 ? 'day' : 'days'} of ${balance.leaveTypeName.toLowerCase()} left',
+              style: TextStyle(fontSize: 16, color: c.inkSoft),
             ),
-          ),
-          Text(
-            '${formatDays(balance.remainingDays).replaceFirst(RegExp(r' days?$'), '')} of ${formatDays(balance.totalDays)} left',
-            style: TextStyle(color: context.il.inkSoft, fontSize: 14, fontFeatures: const [FontFeature.tabularFigures()]),
           ),
         ],
       ),

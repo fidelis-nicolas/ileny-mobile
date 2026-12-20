@@ -30,6 +30,7 @@ import 'features/payroll/data/payroll_repository.dart';
 import 'features/policies/policy_repository.dart';
 import 'features/performance/data/performance_repository.dart';
 import 'features/recruitment/data/recruitment_repository.dart';
+import 'features/home/data/overview_repository.dart';
 import 'features/payslips/data/payslip_repository.dart';
 import 'features/notifications/state/notifications_state.dart';
 import 'features/whistleblow/data/whistleblow_repository.dart';
@@ -90,6 +91,7 @@ void main() async {
   final policyRepository = PolicyRepository(dioClient: dioClient);
   final whistleblowRepository = WhistleblowRepository(dioClient: dioClient);
   final recruitmentRepository = RecruitmentRepository(dioClient: dioClient);
+  final overviewRepository = OverviewRepository(dioClient: dioClient);
   final notificationsState = NotificationsState(repository: notificationRepository);
   final pushNotificationService = PushNotificationService(
     notificationRepository: notificationRepository,
@@ -128,6 +130,7 @@ void main() async {
     policyRepository: policyRepository,
     whistleblowRepository: whistleblowRepository,
     recruitmentRepository: recruitmentRepository,
+    overviewRepository: overviewRepository,
     tokenStorage: tokenStorage,
     router: router,
   ));
@@ -153,6 +156,7 @@ class MyApp extends StatelessWidget {
     required this.policyRepository,
     required this.whistleblowRepository,
     required this.recruitmentRepository,
+    required this.overviewRepository,
     required this.tokenStorage,
     required this.router,
   });
@@ -174,6 +178,7 @@ class MyApp extends StatelessWidget {
   final PolicyRepository policyRepository;
   final WhistleblowRepository whistleblowRepository;
   final RecruitmentRepository recruitmentRepository;
+  final OverviewRepository overviewRepository;
   /// Provided so EmployeeAvatar can hand the bearer token to the image loader —
   /// /files/** is authenticated and CachedNetworkImage does not go through dio.
   final TokenStorage tokenStorage;
@@ -202,6 +207,7 @@ class MyApp extends StatelessWidget {
         Provider.value(value: policyRepository),
         Provider.value(value: whistleblowRepository),
         Provider.value(value: recruitmentRepository),
+        Provider.value(value: overviewRepository),
         Provider.value(value: tokenStorage),
       ],
       child: MaterialApp.router(

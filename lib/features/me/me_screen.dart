@@ -15,6 +15,7 @@ import '../payroll/screens/payroll_cycles_screen.dart';
 import '../performance/screens/my_appraisals_screen.dart';
 import '../performance/screens/my_goals_screen.dart';
 import '../policies/my_policies_screen.dart';
+import '../home/data/overview_repository.dart';
 import '../recruitment/data/recruitment_repository.dart';
 import '../recruitment/screens/internal_jobs_screen.dart';
 import '../recruitment/screens/recruitment_screen.dart';
@@ -32,11 +33,14 @@ class MeScreen extends StatefulWidget {
 
 class _MeScreenState extends State<MeScreen> {
   Future<RecruitmentAccess>? _recruitment;
+  // "For you" also says what is missing from this person's own record (design Phone-Me.png).
+  Future<List<FeedItem>>? _feed;
 
   @override
   void initState() {
     super.initState();
     final auth = context.read<AuthState>();
+    if (auth.currentUser?.employeeId != null) _feed = context.read<OverviewRepository>().feed();
     if (auth.currentUser?.employeeId != null ||
         auth.hasAnyPermission(const ['recruitment:manage', 'recruitment:review', 'recruitment:approve'])) {
       _recruitment = context.read<RecruitmentRepository>().access();
@@ -81,6 +85,24 @@ class _MeScreenState extends State<MeScreen> {
           ),
           const SizedBox(height: 28),
 
+          if (_feed != null)
+            FutureBuilder<List<FeedItem>>(
+              future: _feed,
+              builder: (context, snapshot) {
+                final missingKin = (snapshot.data ?? const <FeedItem>[]).any((item) => item.kind == 'NEXT_OF_KIN');
+                if (!missingKin) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 28),
+                  child: IlenyRow(
+                    title: 'Next of kin',
+                    subtitle: 'Not added yet',
+                    status: IlenyStatus.attention,
+                    onTap: () => _open(const ProfileScreen()),
+                  ),
+                );
+              },
+            ),
+
           if (hasEmployeeRecord) ...[
             const SectionHeader('My work'),
             IlenyRow(title: 'My attendance', subtitle: 'History, corrections and this month', onTap: () => _open(const AttendanceScreen())),
@@ -92,7 +114,18 @@ class _MeScreenState extends State<MeScreen> {
 
           const SectionHeader('Documents'),
           IlenyRow(title: 'My documents', onTap: () => _open(const MyDocumentsScreen())),
-          IlenyRow(title: 'Policies', subtitle: 'Read and acknowledge', onTap: () => _open(const MyPoliciesScreen())),
+          FutureBuilder<List<FeedItem>>(
+            future: _feed,
+            builder: (context, snapshot) {
+              final toAccept = (snapshot.data ?? const <FeedItem>[]).where((item) => item.kind == 'POLICY_TO_ACCEPT').length;
+              return IlenyRow(
+                title: 'Policies',
+                subtitle: toAccept == 0 ? 'Read and acknowledge' : '$toAccept to accept',
+                status: toAccept == 0 ? null : IlenyStatus.attention,
+                onTap: () => _open(const MyPoliciesScreen()),
+              );
+            },
+          ),
           if (_recruitment != null)
             FutureBuilder<RecruitmentAccess>(
               future: _recruitment,
@@ -115,9 +148,13 @@ class _MeScreenState extends State<MeScreen> {
             onTap: () => _open(const RaiseReportScreen()),
           ),
           const SizedBox(height: 28),
-          OutlinedButton(
-            onPressed: () => context.read<AuthState>().logout(),
-            child: const Text('Sign out'),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => context.read<AuthState>().logout(),
+              style: TextButton.styleFrom(foregroundColor: c.inkSoft, padding: EdgeInsets.zero),
+              child: const Text('Sign out', style: TextStyle(fontSize: 15)),
+            ),
           ),
         ],
       ),

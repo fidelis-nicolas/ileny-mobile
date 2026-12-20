@@ -11,6 +11,8 @@ import '../../auth/state/auth_state.dart';
 import '../../employees/data/employee_models.dart';
 import '../../employees/data/employee_repository.dart';
 import '../../employees/screens/employee_avatar.dart';
+import '../data/overview_repository.dart';
+import '../widgets/home_sections.dart';
 
 /// The design's phone Home (ileny-design/screens/Phone-Home.png): a greeting, today's clock-in,
 /// then what is worth knowing today. The shortcut grid that used to sit here moved to the Me tab.
@@ -24,11 +26,21 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   Future<_HomeKpis>? _kpiFuture;
   Future<List<UpcomingBirthdayResponse>>? _birthdaysFuture;
+  Future<MyWeek>? _weekFuture;
+  Future<List<FeedItem>>? _feedFuture;
+
+  void _loadOwn() {
+    if (context.read<AuthState>().currentUser?.employeeId == null) return;
+    final sections = loadHomeSections(context);
+    _weekFuture = sections.week;
+    _feedFuture = sections.feed;
+  }
 
   @override
   void initState() {
     super.initState();
     final authState = context.read<AuthState>();
+    _loadOwn();
     // Headcount comes from the employee list and the rate from the daily register, and both
     // accept the department-scoped read — so a head of department gets the same two tiles,
     // counting their own team. The panel hides itself on error, which covers someone holding
@@ -75,6 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onRefresh: () async {
           setState(() {
             if (_kpiFuture != null) _kpiFuture = _loadKpis();
+            _loadOwn();
             if (_birthdaysFuture != null) {
               _birthdaysFuture = context.read<EmployeeRepository>().upcomingBirthdays(days: 30);
             }
@@ -90,6 +103,8 @@ class _HomeScreenState extends State<HomeScreen> {
             if (hasEmployeeRecord) ...[
               const SizedBox(height: 28),
               Center(child: TodayClock(key: _clockKey)),
+              if (_weekFuture != null) ThisWeekSection(future: _weekFuture!),
+              if (_feedFuture != null) ForYouSection(future: _feedFuture!),
             ],
             if (_kpiFuture != null) ...[
               const SizedBox(height: 32),

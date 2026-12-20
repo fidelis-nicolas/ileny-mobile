@@ -46,3 +46,27 @@ String formatMoment(Object? value) {
   if (date == null) return value == null || '$value'.isEmpty ? '—' : '$value';
   return DateFormat('d MMM${_yearSuffix(date)}, HH:mm').format(date);
 }
+
+/// A span of days, written once: "29 – 31 Dec", "28 Sep – 2 Oct", a single day as [formatDay].
+String formatDayRange(Object? start, Object? end) {
+  final from = _parse(start);
+  final to = _parse(end);
+  if (from == null) return formatDay(start);
+  if (to == null || to == from) return formatDay(from);
+  if (from.year != to.year) return '${DateFormat('d MMM y').format(from)} – ${DateFormat('d MMM y').format(to)}';
+  if (from.month != to.month) return '${DateFormat('d MMM').format(from)} – ${formatDay(to)}';
+  return '${from.day} – ${formatDay(to)}';
+}
+
+/// "1 day", "3 days", "1.5 days": no ".0", and never "day(s)".
+String formatDays(num days) {
+  final whole = days == days.roundToDouble();
+  final figure = whole ? days.round().toString() : days.toString();
+  return '$figure ${days == 1 ? 'day' : 'days'}';
+}
+
+/// "APPROVED" → "Approved", "IN_REVIEW" → "In review": a status is a word, not a code.
+String statusWord(String status) {
+  final words = status.toLowerCase().replaceAll('_', ' ');
+  return words.isEmpty ? words : words[0].toUpperCase() + words.substring(1);
+}

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/format/formatters.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/paginated_list_view.dart';
@@ -216,8 +217,8 @@ class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${request.leaveTypeName} · ${request.startDate} → ${request.endDate} · '
-                    '${request.daysRequested.toStringAsFixed(1)} day(s)',
+                    '${request.leaveTypeName} · ${formatDayRange(request.startDate, request.endDate)} · '
+                    '${formatDays(request.daysRequested)}',
                     style: TextStyle(
                       color: context.palette.textMuted,
                       fontSize: 13,

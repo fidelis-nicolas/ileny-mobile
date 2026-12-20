@@ -36,5 +36,23 @@ void main() {
       expect(formatDay(null), '—');
       expect(formatDay('soon'), 'soon');
     });
+
+    test('a span of days is written once', () {
+      expect(formatDayRange('$thisYear-12-29', '$thisYear-12-31'), '29 – 31 Dec');
+      expect(formatDayRange('$thisYear-09-28', '$thisYear-10-02'), '28 Sep – 2 Oct');
+      expect(formatDayRange('$thisYear-12-18', '$thisYear-12-18'), '18 Dec');
+      expect(formatDayRange('2025-12-30', '2026-01-02'), '30 Dec 2025 – 2 Jan 2026');
+    });
+
+    test('day counts drop ".0" and never say "day(s)"', () {
+      expect(formatDays(1), '1 day');
+      expect(formatDays(3.0), '3 days');
+      expect(formatDays(1.5), '1.5 days');
+    });
+
+    test('a status code becomes a word', () {
+      expect(statusWord('APPROVED'), 'Approved');
+      expect(statusWord('IN_REVIEW'), 'In review');
+    });
   });
 }

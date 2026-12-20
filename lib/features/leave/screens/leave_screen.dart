@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/auth/roles.dart';
+import '../../../core/format/formatters.dart';
+import '../../../core/theme/ileny_theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/paginated_list_view.dart';
@@ -180,25 +182,22 @@ class _BalanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.palette.surfaceAlt,
-        borderRadius: BorderRadius.circular(14),
-      ),
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: context.il.line))),
       child: Row(
         children: [
           Expanded(
             child: Text(
               balance.leaveTypeName,
               style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: context.palette.primary,
+                fontWeight: FontWeight.w500,
+                color: context.il.ink,
               ),
             ),
           ),
           Text(
-            '${balance.remainingDays.toStringAsFixed(1)} / ${balance.totalDays.toStringAsFixed(1)} days',
-            style: TextStyle(color: context.palette.textMuted, fontSize: 13),
+            '${formatDays(balance.remainingDays).replaceFirst(RegExp(r' days?$'), '')} of ${formatDays(balance.totalDays)} left',
+            style: TextStyle(color: context.il.inkSoft, fontSize: 14, fontFeatures: const [FontFeature.tabularFigures()]),
           ),
         ],
       ),
@@ -211,40 +210,26 @@ class _RequestTile extends StatelessWidget {
 
   final LeaveRequestResponse request;
 
-  /// Takes the context because the palette resolves against the ambient
-  /// brightness — the same status is a different shade in dark mode.
-  Color _statusColor(BuildContext context) {
-    switch (request.status) {
-      case 'APPROVED':
-        return context.palette.success;
-      case 'REJECTED':
-      case 'CANCELLED':
-        return context.palette.danger;
-      default:
-        return context.palette.textMuted;
-    }
-  }
+  IlenyStatus get _status => switch (request.status) {
+        'APPROVED' => IlenyStatus.ok,
+        'REJECTED' => IlenyStatus.attention,
+        _ => IlenyStatus.waiting,
+      };
 
   @override
   Widget build(BuildContext context) {
     return ListTile(
       title: Text(
-        '${request.leaveTypeName} · ${request.startDate} → ${request.endDate}',
+        '${request.leaveTypeName} · ${formatDayRange(request.startDate, request.endDate)}',
         style: Theme.of(context).textTheme.titleSmall,
       ),
       subtitle: Text(
-        '${request.daysRequested.toStringAsFixed(1)} day(s) requested'
-        '${request.approvedDays != null ? ' · ${request.approvedDays!.toStringAsFixed(1)} approved' : ''}'
-        '${request.approvedEndDate != null && request.approvedEndDate != request.endDate ? ' through ${request.approvedEndDate}' : ''}'
+        '${formatDays(request.daysRequested)} asked for'
+        '${request.approvedDays != null && request.approvedDays != request.daysRequested ? ' · ${formatDays(request.approvedDays!)} approved' : ''}'
+        '${request.approvedEndDate != null && request.approvedEndDate != request.endDate ? ' until ${formatDay(request.approvedEndDate)}' : ''}'
         '${request.reason != null && request.reason!.isNotEmpty ? ' · ${request.reason}' : ''}',
       ),
-      trailing: Text(
-        request.status,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: _statusColor(context),
-          fontWeight: FontWeight.w600,
-        ),
-      ),
+      trailing: StatusLabel(statusWord(request.status), status: _status),
     );
   }
 }

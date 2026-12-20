@@ -44,6 +44,12 @@ class TodayClockState extends State<TodayClock> {
   Duration? _skew;
   Duration? _offset;
 
+  /// Where the phone is against the branches, read before clock-in. Optional: checked quietly
+  /// when location is already allowed, otherwise on a tap. The clock-in is checked by the server
+  /// either way; this only tells the person before they try.
+  LocationCheck? _where;
+  bool _checkingWhere = false;
+
   String get _employeeId => context.read<AuthState>().currentUser!.employeeId!;
 
   @override
@@ -79,6 +85,7 @@ class TodayClockState extends State<TodayClock> {
         _offset = server.offset;
       });
     }));
+    unawaited(_checkWhere(ask: false));
     try {
       final roster = await repository.myRoster().onError<ApiException>((_, _) => null);
       final locations =
@@ -109,12 +116,51 @@ class TodayClockState extends State<TodayClock> {
     }
   }
 
+  Future<void> _checkWhere({required bool ask}) async {
+    final repository = context.read<AttendanceRepository>();
+    setState(() => _checkingWhere = true);
+    try {
+      final position = ask ? await _locationService.getCurrentPosition() : await _locationService.positionIfAllowed();
+      if (position == null) return;
+      final where = await repository.locationCheck(position.latitude, position.longitude);
+      if (mounted) setState(() => _where = where);
+    } on LocationException catch (e) {
+      if (mounted && ask) _showError(e.message);
+    } on ApiException catch (e) {
+      if (mounted && ask) _showError(e.message);
+    } finally {
+      if (mounted) setState(() => _checkingWhere = false);
+    }
+  }
+
+  /// One line about where the phone is, or null when there is nothing worth saying.
+  String? _whereLine() {
+    final where = _where;
+    if (where == null) return null;
+    switch (where.state) {
+      case 'AT_BRANCH':
+        return 'You are at the ${where.branchName ?? 'branch'}';
+      case 'OUTSIDE':
+        final distance = where.distanceMeters;
+        final far = distance == null ? 'out of range' : distance >= 1000
+            ? '${(distance / 1000).toStringAsFixed(1)} km from'
+            : '$distance m from';
+        final range = where.radiusMeters == null ? '' : ' (you need to be within ${where.radiusMeters} m)';
+        return distance == null ? 'You are out of range of ${where.branchName ?? 'your branch'}' : 'You are $far ${where.branchName ?? 'your branch'}$range';
+      default:
+        return null;
+    }
+  }
+
   Future<void> _run(Future<AttendanceResponse> Function() action, {bool explainGeofence = true}) async {
     setState(() => _clocking = true);
     try {
       final record = await action();
       if (!mounted) return;
-      setState(() => _today = record);
+      setState(() {
+        _today = record;
+        _where = null;
+      });
       widget.onChanged?.call();
     } on LocationException catch (e) {
       if (mounted) _showError(e.message);
@@ -250,6 +296,20 @@ class TodayClockState extends State<TodayClock> {
             style: tabular.copyWith(fontSize: 15, color: c.inkSoft),
           ),
         ),
+        if (!clockedIn && !completed && !_loading) ...[
+          const SizedBox(height: 6),
+          if (_whereLine() != null)
+            Text(
+              _whereLine()!,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, color: _where?.state == 'OUTSIDE' ? c.attentionInk : c.inkMuted),
+            )
+          else
+            TextButton(
+              onPressed: _checkingWhere ? null : () => _checkWhere(ask: true),
+              child: Text(_checkingWhere ? 'Checking where you are…' : 'Check I am in range'),
+            ),
+        ],
         if (_error != null) ...[
           const SizedBox(height: 6),
           Text(_error!, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: c.attentionInk)),

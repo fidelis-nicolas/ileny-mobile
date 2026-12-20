@@ -46,6 +46,7 @@ class LeaveRepository {
     required String startDate,
     required String endDate,
     String? reason,
+    String? coverEmployeeId,
   }) async {
     try {
       final response = await _dioClient.dio.post<Map<String, dynamic>>(
@@ -55,6 +56,7 @@ class LeaveRepository {
           'startDate': startDate,
           'endDate': endDate,
           if (reason != null && reason.isNotEmpty) 'reason': reason,
+          'coverEmployeeId': ?coverEmployeeId,
         },
       );
       return LeaveRequestResponse.fromJson(response.data!);
@@ -109,6 +111,29 @@ class LeaveRepository {
           if (comment != null && comment.isNotEmpty) 'comment': comment,
         },
       );
+      return LeaveRequestResponse.fromJson(response.data!);
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  /// Colleagues who could cover the signed-in employee. Empty when the server is older than this.
+  Future<List<CoverCandidate>> coverCandidates() async {
+    try {
+      final response = await _dioClient.dio.get<List<dynamic>>('/leave/cover-candidates');
+      return (response.data ?? const [])
+          .map((item) => CoverCandidate.fromJson(item as Map<String, dynamic>))
+          .toList();
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404 || e.response?.statusCode == 403) return const [];
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  /// Takes back an approval or decline within the organisation's undo window.
+  Future<LeaveRequestResponse> undo(String id) async {
+    try {
+      final response = await _dioClient.dio.post<Map<String, dynamic>>('/leave/requests/$id/undo');
       return LeaveRequestResponse.fromJson(response.data!);
     } on DioException catch (e) {
       throw ApiException.fromDioException(e);

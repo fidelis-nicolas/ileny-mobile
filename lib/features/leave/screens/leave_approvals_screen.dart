@@ -35,16 +35,13 @@ class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
       );
       _listKey.currentState?.refresh();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              result.status == 'PENDING'
-                  ? 'Approval recorded. The request is with the next approver.'
-                  : decision.approvedDays < request.daysRequested
-                  ? '${decision.approvedDays} of ${request.daysRequested.toInt()} days approved.'
-                  : 'Leave request approved.',
-            ),
-          ),
+        _showDone(
+          result,
+          result.status == 'PENDING'
+              ? 'Approval recorded. The request is with the next approver.'
+              : decision.approvedDays < request.daysRequested
+              ? '${decision.approvedDays} of ${request.daysRequested.toInt()} days approved.'
+              : 'Leave request approved.',
         );
       }
     } on ApiException catch (e) {
@@ -143,8 +140,9 @@ class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
 
     setState(() => _busyIds.add(request.id));
     try {
-      await context.read<LeaveRepository>().reject(request.id, reason);
+      final result = await context.read<LeaveRepository>().reject(request.id, reason);
       _listKey.currentState?.refresh();
+      if (mounted) _showDone(result, 'Leave request rejected.');
     } on ApiException catch (e) {
       if (mounted) _showError(e.message);
     } finally {
@@ -174,6 +172,35 @@ class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
             child: const Text('Reject'),
           ),
         ],
+      ),
+    );
+  }
+
+  /// The decision is saved; while the organisation's undo window is open the snackbar offers Undo,
+  /// which gives approved days back and puts the request back in this queue.
+  void _showDone(LeaveRequestResponse result, String message) {
+    final repository = context.read<LeaveRepository>();
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(seconds: 10),
+        action: result.canUndo
+            ? SnackBarAction(
+                label: 'Undo',
+                onPressed: () async {
+                  try {
+                    await repository.undo(result.id);
+                    _listKey.currentState?.refresh();
+                    messenger.showSnackBar(
+                      const SnackBar(content: Text('Undone. It is waiting for a decision again.')),
+                    );
+                  } on ApiException catch (e) {
+                    messenger.showSnackBar(SnackBar(content: Text(e.message)));
+                  }
+                },
+              )
+            : null,
       ),
     );
   }
@@ -227,6 +254,13 @@ class _LeaveApprovalsScreenState extends State<LeaveApprovalsScreen> {
                   if (request.reason != null && request.reason!.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(request.reason!, style: const TextStyle(fontSize: 13)),
+                  ],
+                  if (request.coverEmployeeName != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Cover: ${request.coverEmployeeName}',
+                      style: TextStyle(color: context.palette.textMuted, fontSize: 13),
+                    ),
                   ],
                   const SizedBox(height: 10),
                   Row(

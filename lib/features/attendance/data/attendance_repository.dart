@@ -108,6 +108,44 @@ class AttendanceRepository {
     }
   }
 
+  /// Where the phone is against the employee's branches. Null when the server is older than this
+  /// endpoint or the account may not clock in, so the screen simply says nothing.
+  Future<LocationCheck?> locationCheck(double latitude, double longitude) async {
+    try {
+      final response = await _dioClient.dio.get<Map<String, dynamic>>(
+        '/attendance/me/location-check',
+        queryParameters: {'lat': latitude, 'lng': longitude},
+      );
+      return LocationCheck.fromJson(response.data!);
+    } on DioException catch (e) {
+      final code = e.response?.statusCode;
+      if (code == 404 || code == 403) return null;
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  /// The signed-in employee's lateness charges, newest first.
+  Future<List<LatenessCharge>> myLatenessCharges() async {
+    try {
+      final response = await _dioClient.dio.get<List<dynamic>>('/attendance-penalties/me');
+      return (response.data ?? const [])
+          .map((item) => LatenessCharge.fromJson(item as Map<String, dynamic>))
+          .toList();
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return const [];
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  /// Asks for a lateness charge to be waived; a manager decides.
+  Future<void> askForWaiver(String chargeId, String reason) async {
+    try {
+      await _dioClient.dio.post<void>('/attendance-penalties/me/$chargeId/waiver-request', data: {'reason': reason});
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
+
   Future<AttendanceLocationSchedule?> myLocationSchedule() async {
     try {
       final response = await _dioClient.dio.get<Map<String, dynamic>>(

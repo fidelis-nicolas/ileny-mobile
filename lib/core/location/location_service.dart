@@ -19,6 +19,22 @@ class LocationException implements Exception {
 /// clock-in/out needs. No backend or app state, so it isn't Provider-wired —
 /// each call site constructs one directly.
 class LocationService {
+  /// A position only when the user has already allowed location and GPS is on: never asks for
+  /// permission, so a screen can show where the phone is without a prompt on opening. Null
+  /// otherwise, or when no fix comes quickly.
+  Future<Position?> positionIfAllowed() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return null;
+      final permission = await Geolocator.checkPermission();
+      if (permission != LocationPermission.always && permission != LocationPermission.whileInUse) return null;
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 10)),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<Position> getCurrentPosition() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw LocationException(

@@ -218,3 +218,62 @@ class ServerTime {
     );
   }
 }
+
+/// Where the phone is against the branches the employee may clock in at, from
+/// `GET /attendance/me/location-check`. Read before clock-in so the screen can say "You're at the
+/// Ikeja branch" or how far off they are; the clock-in itself is still checked by the server.
+class LocationCheck {
+  LocationCheck({required this.state, this.branchName, this.distanceMeters, this.radiusMeters});
+
+  /// AT_BRANCH, OUTSIDE, NOT_SET (no branch has a location yet) or NO_BRANCH.
+  final String state;
+  final String? branchName;
+  final int? distanceMeters;
+  final int? radiusMeters;
+
+  factory LocationCheck.fromJson(Map<String, dynamic> json) => LocationCheck(
+        state: json['state'] as String? ?? 'NOT_SET',
+        branchName: json['branchName'] as String?,
+        distanceMeters: (json['distanceMeters'] as num?)?.round(),
+        radiusMeters: (json['radiusMeters'] as num?)?.round(),
+      );
+}
+
+/// One of the signed-in employee's lateness charges, from `GET /attendance-penalties/me`.
+class LatenessCharge {
+  LatenessCharge({
+    required this.id,
+    required this.date,
+    required this.rule,
+    required this.amount,
+    required this.payrollStatus,
+    required this.waived,
+    this.waiverRequestStatus,
+    this.declineReason,
+    required this.canAsk,
+  });
+
+  final String id;
+  final String date;
+  final String rule;
+  final double amount;
+  final String payrollStatus;
+  final bool waived;
+
+  /// PENDING, APPROVED or DECLINED once asked; null before.
+  final String? waiverRequestStatus;
+  final String? declineReason;
+  final bool canAsk;
+
+  factory LatenessCharge.fromJson(Map<String, dynamic> json) => LatenessCharge(
+        id: json['id'] as String,
+        date: json['date'] as String,
+        rule: json['rule'] as String? ?? 'Lateness',
+        amount: (json['amount'] as num?)?.toDouble() ?? 0,
+        payrollStatus: json['payrollStatus'] as String? ?? 'OPEN',
+        waived: json['waived'] as bool? ?? false,
+        waiverRequestStatus: json['waiverRequestStatus'] as String?,
+        declineReason: json['declineReason'] as String?,
+        canAsk: json['canAsk'] as bool? ?? false,
+      );
+}

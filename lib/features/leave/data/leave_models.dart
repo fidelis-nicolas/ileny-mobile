@@ -80,6 +80,9 @@ class LeaveRequestResponse {
     this.approvedByName,
     this.approvedAt,
     this.approvalComment,
+    this.coverEmployeeName,
+    this.recordedByName,
+    this.undoUntil,
   });
 
   factory LeaveRequestResponse.fromJson(Map<String, dynamic> json) {
@@ -100,6 +103,9 @@ class LeaveRequestResponse {
       approvedByName: json['approvedByName'] as String?,
       approvedAt: json['approvedAt'] as String?,
       approvalComment: json['approvalComment'] as String?,
+      coverEmployeeName: json['coverEmployeeName'] as String?,
+      recordedByName: json['recordedByName'] as String?,
+      undoUntil: DateTime.tryParse(json['undoUntil'] as String? ?? ''),
     );
   }
 
@@ -119,4 +125,30 @@ class LeaveRequestResponse {
   final String? approvedByName;
   final String? approvedAt;
   final String? approvalComment;
+
+  /// The colleague covering while they are away, if one was named.
+  final String? coverEmployeeName;
+
+  /// Who entered the leave for the employee; null when they asked themselves.
+  final String? recordedByName;
+
+  /// Until when the approval or decline can be undone; null when it cannot.
+  final DateTime? undoUntil;
+
+  bool get canUndo => undoUntil != null && undoUntil!.isAfter(DateTime.now());
+}
+
+/// A colleague who could cover while someone is away.
+class CoverCandidate {
+  const CoverCandidate({required this.id, required this.name, this.position});
+
+  factory CoverCandidate.fromJson(Map<String, dynamic> json) => CoverCandidate(
+        id: json['id'] as String,
+        name: json['name'] as String? ?? '',
+        position: json['position'] as String?,
+      );
+
+  final String id;
+  final String name;
+  final String? position;
 }

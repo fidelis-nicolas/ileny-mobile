@@ -9,6 +9,7 @@ import '../../../core/widgets/paginated_list_view.dart';
 import '../../auth/state/auth_state.dart';
 import '../data/attendance_models.dart';
 import '../data/attendance_repository.dart';
+import '../widgets/lateness_charges.dart';
 import '../widgets/today_clock.dart';
 import 'request_correction_screen.dart';
 import 'team_attendance_screen.dart';
@@ -162,6 +163,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               const SizedBox(height: 20),
               _SummaryCard(summary: _summary!),
             ],
+            const LatenessCharges(),
             const SizedBox(height: 24),
             Text(
               'History',

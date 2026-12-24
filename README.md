@@ -142,14 +142,13 @@ as the real verification.
 
 ```
 flutter pub get
-cd ios && pod install && cd ..
 flutter run                       # simulator: no signing needed
 ```
 
-`pod install` needs CocoaPods (`sudo gem install cocoapods`, or `brew install
-cocoapods`). `ios/Podfile` is committed rather than left for Flutter to
-generate, because the generated one pins the template's platform floor and the
-Firebase pods will not build below iOS 15.
+CocoaPods is not needed. Every iOS plugin here is a Swift package, which Xcode
+fetches during the build. Do not add an `ios/Podfile` back: Flutter then runs
+`pod install` as well, and the build stops with "The sandbox is not in sync with
+the Podfile.lock".
 
 To run on a physical device, open `ios/Runner.xcworkspace` once and set the team
 under Runner → Signing & Capabilities. That writes `DEVELOPMENT_TEAM` into the
@@ -159,7 +158,7 @@ project file; without it `flutter build ipa` fails before it compiles anything.
 
 - **Bundle ID** `app.ileny.mobile`, the same string as the Android
   `applicationId`. Like Play, App Store Connect fixes this at first upload.
-- **Deployment target** iOS 15.0, in the Xcode project and the Podfile. Set by
+- **Deployment target** iOS 15.0, in the Xcode project. Set by
   firebase_core 4.12, which pulls the Firebase iOS SDK 12.x; every other plugin
   here would have been happy with 13.0.
 - **Permission strings** for camera, location and photo library in

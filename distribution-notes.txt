@@ -1,0 +1,7 @@
+ileny mobile 1.1.0 (build 12)
+
+- A new look for the new year: calmer colours, clearer type, and a dark mode that matches your phone.
+- Five tabs instead of six: Home, Leave, Pay, Inbox and Me. Notifications and announcements now share the Inbox, and everything from the old home screen is under Me.
+- Clock in straight from Home. The button shows your organisation's time, not your phone's.
+- If your signal drops while you clock in, the app tries again without recording you twice.
+- Dates and amounts are easier to read: "18 Dec", "08:47", "₦238,400".

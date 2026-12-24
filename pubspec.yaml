@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 1.1.0+12
 
 environment:
   sdk: ^3.12.2
@@ -81,6 +81,8 @@ dependencies:
   # the API: legal text belongs where it can change without a deploy, and a copy
   # inside the APK could only be corrected by shipping a Play release.
   url_launcher: ^6.3.2
+  file_selector: ^1.1.0
+  uuid: ^4.6.0
 
 dev_dependencies:
   flutter_test:
@@ -107,6 +109,9 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/icons/
+    # Fraunces and Inter, the exact files google_fonts would otherwise download on first launch.
+    # google_fonts finds them by name (Inter-SemiBold.ttf), so they work offline from the first open.
+    - assets/fonts/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

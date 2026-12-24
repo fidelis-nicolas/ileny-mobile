@@ -7,6 +7,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/attachment_button.dart';
 import '../data/document_models.dart';
+import '../../../core/format/formatters.dart';
 import '../data/document_repository.dart';
 
 /// What the organisation asks the signed-in employee for, and the way to provide it.
@@ -262,7 +263,7 @@ class _ChecklistTile extends StatelessWidget {
     if (item.isMissing) return item.description ?? 'Not provided yet';
     if (item.expiresOn != null) {
       final date = DateTime.tryParse(item.expiresOn!);
-      final formatted = date == null ? item.expiresOn! : DateFormat('d MMM y').format(date);
+      final formatted = date == null ? item.expiresOn! : formatDay(date);
       return '$label · expires $formatted';
     }
     return label;

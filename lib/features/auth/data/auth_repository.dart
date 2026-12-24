@@ -2,9 +2,21 @@
 import 'package:dio/dio.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/network/auth_interceptor.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/storage/token_storage.dart';
 import 'auth_models.dart';
+
+/// The server could not be reached to check the stored session, so whether one exists is
+/// unknown. Distinct from being signed out, which [AuthRepository.restoreSession] reports as null.
+class SessionUnavailableException implements Exception {
+  SessionUnavailableException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
 
 class AuthRepository {
   AuthRepository({required DioClient dioClient, required TokenStorage tokenStorage})
@@ -29,7 +41,7 @@ class AuthRepository {
         data: {
           'email': email,
           'password': password,
-          if (tenantId != null) 'tenantId': tenantId,
+          'tenantId': ?tenantId,
         },
       );
       final login = LoginResponse.fromJson(response.data!);
@@ -71,17 +83,33 @@ class AuthRepository {
   /// Cold-start bootstrap: the access token only lives for the running
   /// session (see TokenStorage), so on launch we trade the persisted
   /// refresh cookie for a fresh one before trusting any cached session.
-  /// Returns null (rather than throwing) when there's no valid session —
-  /// that's the expected "not logged in yet" case, not an error.
+  /// Returns null (rather than throwing) when the server says there's no
+  /// valid session — the expected "not logged in yet" case, not an error.
+  ///
+  /// Throws [SessionUnavailableException] when the server couldn't be asked
+  /// (no signal, a timeout, a 5xx). The cookie is kept: the session may well
+  /// be fine, and treating that as signed out sent everyone who opened the
+  /// app without a connection back to the password screen.
   Future<MeResponse?> restoreSession() async {
     try {
       final response = await _dioClient.authDio.post<Map<String, dynamic>>('/auth/refresh');
       final tokens = TokenResponse.fromJson(response.data!);
       await _tokenStorage.save(tokens.accessToken);
+    } on DioException catch (e) {
+      if (isSessionRejected(e)) {
+        await _tokenStorage.clear();
+        return null;
+      }
+      throw SessionUnavailableException(ApiException.fromDioException(e).message);
+    }
+    try {
       return await me();
-    } on DioException {
-      await _tokenStorage.clear();
-      return null;
+    } on ApiException catch (e) {
+      if (e.statusCode == 401) {
+        await _tokenStorage.clear();
+        return null;
+      }
+      throw SessionUnavailableException(e.message);
     }
   }
 

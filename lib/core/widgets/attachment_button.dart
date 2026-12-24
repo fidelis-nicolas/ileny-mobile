@@ -26,10 +26,12 @@ class AttachmentButton extends StatefulWidget {
     required this.download,
     this.label = 'Attached document',
     this.dense = false,
+    this.onOpened,
   });
 
   final Future<DownloadedFile> Function() download;
   final String label;
+  final VoidCallback? onOpened;
 
   /// Compact styling, for a row inside a list rather than a standalone control.
   final bool dense;
@@ -53,8 +55,12 @@ class _AttachmentButtonState extends State<AttachmentButton> {
       // ResultType.done means a viewer took it. Anything else — most often no
       // app installed that handles the type — is worth saying out loud rather
       // than leaving the tap looking like it did nothing.
-      if (result.type != ResultType.done && mounted) {
-        _report(result.message);
+      if (mounted) {
+        if (result.type == ResultType.done) {
+          widget.onOpened?.call();
+        } else {
+          _report(result.message);
+        }
       }
     } on ApiException catch (e) {
       if (mounted) _report(e.message);

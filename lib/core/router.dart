@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import '../features/auth/screens/forgot_password_screen.dart';
+import '../features/auth/screens/offline_screen.dart';
 import '../features/auth/screens/reset_password_screen.dart';
 import '../features/auth/screens/sign_in_screen.dart';
 import '../features/auth/state/auth_state.dart';
@@ -30,6 +31,15 @@ GoRouter buildRouter(AuthState authState) {
       // location rather than bouncing to /login and back.
       if (authState.status == AuthStatus.unknown) return null;
 
+      // The stored session couldn't be checked for lack of signal: hold on
+      // the retry screen rather than asking for a password it may not need.
+      if (authState.status == AuthStatus.offline) {
+        return state.matchedLocation == '/offline' ? null : '/offline';
+      }
+      if (state.matchedLocation == '/offline') {
+        return authState.status == AuthStatus.authenticated ? '/home' : '/login';
+      }
+
       final signedIn = authState.status == AuthStatus.authenticated;
       final onPublicRoute = _publicRoutes.contains(state.matchedLocation);
 
@@ -39,6 +49,7 @@ GoRouter buildRouter(AuthState authState) {
     },
     routes: [
       GoRoute(path: '/login', builder: (context, state) => const SignInScreen()),
+      GoRoute(path: '/offline', builder: (context, state) => const OfflineScreen()),
       GoRoute(
         path: '/forgot-password',
         builder: (context, state) => const ForgotPasswordScreen(),

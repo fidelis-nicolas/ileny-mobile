@@ -52,9 +52,7 @@ class DisciplineRepository {
     }
   }
 
-  /// `payrollCycleId` is only required when [actionType] is
-  /// `SALARY_DEDUCTION` — mobile doesn't offer that action type (no cycle
-  /// picker in this narrow slice), so it's always omitted here.
+  /// Records a query or warning. Serious actions go through approval on web.
   Future<DisciplinaryActionResponse> createAction({
     required String caseId,
     required String actionType,
@@ -127,6 +125,18 @@ class DisciplineRepository {
         '/discipline/cases/me/$caseId',
       );
       return DisciplinaryCaseResponse.fromJson(response.data!);
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  Future<DateTime?> myReplyDeadline(String caseId) async {
+    try {
+      final response = await _dioClient.dio.get<Map<String, dynamic>>(
+        '/discipline/cases/me/$caseId/reply-deadline',
+      );
+      final value = response.data?['replyUntil'];
+      return value is String ? DateTime.tryParse(value)?.toLocal() : null;
     } on DioException catch (e) {
       throw ApiException.fromDioException(e);
     }

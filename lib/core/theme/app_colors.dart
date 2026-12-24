@@ -21,13 +21,13 @@ class AppColors {
   static const Color primary300 = Color(0xFF7FA695);
   static const Color primary400 = Color(0xFF4C7E6B);
   static const Color primary500 = Color(0xFF2E5C4B);
-  static const Color primary600 = Color(0xFF22483A);
+  static const Color primary600 = Color(0xFF21483A);
   static const Color primary700 = Color(0xFF1E4038);
   static const Color primary800 = Color(0xFF1A3830);
   static const Color primary900 = Color(0xFF12241D);
 
   // Brand accent — ileny terracotta, from ileny_mark.svg.
-  static const Color accent = Color(0xFFC1663F);
+  static const Color accent = Color(0xFFCC6B40);
 }
 
 /// Every color that changes with brightness, resolved from the ambient theme.
@@ -121,18 +121,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// [elevation3] things above the whole page. Each is a stacked pair — a tight
   /// contact shadow plus a wide soft one — because a single blurred shadow
   /// reads as a 2015 drop shadow.
-  List<BoxShadow> get elevation1 => [
-        BoxShadow(
-          color: shadowTint.withValues(alpha: brightness == Brightness.dark ? 0.40 : 0.04),
-          blurRadius: 2,
-          offset: const Offset(0, 1),
-        ),
-        BoxShadow(
-          color: shadowTint.withValues(alpha: brightness == Brightness.dark ? 0.00 : 0.04),
-          blurRadius: 3,
-          offset: const Offset(0, 1),
-        ),
-      ];
+  /// Resting surfaces carry no shadow in the redesign (lines, not boxes).
+  List<BoxShadow> get elevation1 => const [];
 
   List<BoxShadow> get elevation2 => [
         BoxShadow(
@@ -162,61 +152,59 @@ class AppPalette extends ThemeExtension<AppPalette> {
         ),
       ];
 
-  /// Warm paper neutrals. The lightness steps of an ordinary grey scale rotated
-  /// to a warm hue, so ink-on-paper reads classic rather than clinical — and so
-  /// the terracotta accent has something to sit on that it doesn't fight.
+  /// The redesign (ileny-design/DEVELOPER-GUIDE.md): every value below is one of the design's
+  /// tokens from [IlenyColors.light], so the ~100 screens that read `context.palette` take the
+  /// new look without each being edited. New code should read `context.il` directly.
+  ///
+  /// The old status colours fold into the design's three meanings: green for normal and done,
+  /// copper ink for anything that needs looking at, and soft ink for plain information.
   static const AppPalette light = AppPalette(
     brightness: Brightness.light,
-    primary: AppColors.primary600,
-    primarySoft: AppColors.primary50,
+    primary: Color(0xFF21483A), // il primary / accent
+    primarySoft: Color(0xFFEEF3F0), // il accentTint
     onPrimary: Color(0xFFFFFFFF),
-    accent: AppColors.accent,
-    accentInk: Color(0xFF9A4A28),
-    background: Color(0xFFF7F4EF),
+    accent: Color(0xFFCC6B40), // il attention: dots and bars only
+    accentInk: Color(0xFF97431F), // il attentionInk
+    background: Color(0xFFFFFFFF), // il surface
     surface: Color(0xFFFFFFFF),
-    surfaceAlt: Color(0xFFF0EBE3),
-    border: Color(0xFFE4DDD2),
+    surfaceAlt: Color(0xFFF4F1EC), // il surfaceTint
+    border: Color(0xFFEAE6DF), // il line
     inputFill: Color(0xFFFFFFFF),
-    inputBorder: Color(0xFFDDD5C8),
-    textHeading: Color(0xFF1A1714),
-    textBody: Color(0xFF403A34),
-    textMuted: Color(0xFF6E655C),
-    success: Color(0xFF047857),
-    warning: Color(0xFFB45309),
-    danger: Color(0xFFB91C1C),
-    info: Color(0xFF1D4ED8),
-    shadowTint: Color(0xFF1A1714),
+    inputBorder: Color(0xFFDDD8CF), // il lineStrong
+    textHeading: Color(0xFF1D1B18), // il ink
+    textBody: Color(0xFF57524A), // il inkSoft
+    textMuted: Color(0xFF69645B), // il inkMuted
+    success: Color(0xFF21483A),
+    warning: Color(0xFF97431F),
+    danger: Color(0xFF97431F),
+    info: Color(0xFF57524A),
+    shadowTint: Color(0xFF1D1B18),
   );
 
-  /// Warm *ink* counterpart of the light neutrals — the same lightness steps
-  /// rotated off cool navy, so the terracotta accent and the serif display type
-  /// stay at home here too.
-  ///
-  /// Note [primary]: the web can use the deep green as a dark-mode fill because
-  /// it always pairs it with a light foreground. Mobile leans on the brand green
-  /// as *type* far more often, so dark mode lifts it to `primary300` — readable
-  /// as words on the ink background, and still fine as a fill under
-  /// [onPrimary]'s dark ink.
+  /// Dark, from [IlenyColors.dark]. [primary] is the design's dark *accent* (#9CC3B0), not its
+  /// dark primary fill: this app uses `palette.primary` as type far more than as a fill, and the
+  /// fill green is unreadable as words on the dark surface. Main buttons take the design's fill
+  /// green directly in `AppTheme`.
   static const AppPalette dark = AppPalette(
     brightness: Brightness.dark,
-    primary: AppColors.primary300,
-    primarySoft: Color(0xFF1B2E26),
-    onPrimary: Color(0xFF14120F),
-    accent: AppColors.accent,
-    accentInk: Color(0xFFE09A72),
-    background: Color(0xFF14120F),
-    surface: Color(0xFF1B1815),
-    surfaceAlt: Color(0xFF262220),
-    border: Color(0xFF2E2A26),
-    inputFill: Color(0xFF221F1C),
-    inputBorder: Color(0xFF322D28),
-    textHeading: Color(0xFFF5F1EA),
-    textBody: Color(0xFFDCD5CC),
-    textMuted: Color(0xFFA79E93),
-    success: Color(0xFF34D399),
-    warning: Color(0xFFFBBF24),
-    danger: Color(0xFFF87171),
-    info: Color(0xFF60A5FA),
+    primary: Color(0xFF9CC3B0),
+    primarySoft: Color(0xFF1F3129),
+    onPrimary: Color(0xFF141614),
+    accent: Color(0xFFD9794E),
+    accentInk: Color(0xFFE59A73),
+    background: Color(0xFF141614),
+    surface: Color(0xFF141614),
+    surfaceAlt: Color(0xFF222522),
+    border: Color(0xFF2A2D2A),
+    inputFill: Color(0xFF141614),
+    inputBorder: Color(0xFF3B3F3B),
+    textHeading: Color(0xFFECEAE4),
+    textBody: Color(0xFFBDB8AD),
+    textMuted: Color(0xFFA39E94),
+    success: Color(0xFF9CC3B0),
+    warning: Color(0xFFE59A73),
+    danger: Color(0xFFE59A73),
+    info: Color(0xFFBDB8AD),
     shadowTint: Color(0xFF000000),
   );
 

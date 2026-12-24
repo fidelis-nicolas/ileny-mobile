@@ -27,6 +27,18 @@ class _RequestLeaveScreenState extends State<RequestLeaveScreen> {
   bool _submitting = false;
   String? _error;
 
+  /// Optional: a colleague who looks after the work meanwhile.
+  String? _coverId;
+  List<CoverCandidate> _coverCandidates = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<LeaveRepository>().coverCandidates().then((people) {
+      if (mounted) setState(() => _coverCandidates = people);
+    }).catchError((Object _) {});
+  }
+
   @override
   void dispose() {
     _reasonController.dispose();
@@ -73,6 +85,7 @@ class _RequestLeaveScreenState extends State<RequestLeaveScreen> {
             startDate: dateFormat.format(_startDate!),
             endDate: dateFormat.format(_endDate!),
             reason: _reasonController.text.trim(),
+            coverEmployeeId: _coverId,
           );
       if (mounted) Navigator.of(context).pop(true);
     } on ApiException catch (e) {
@@ -120,6 +133,28 @@ class _RequestLeaveScreenState extends State<RequestLeaveScreen> {
               maxLines: 3,
               decoration: const InputDecoration(labelText: 'Reason (optional)'),
             ),
+            if (_coverCandidates.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String?>(
+                initialValue: _coverId,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Who covers while you are away? (optional)',
+                  helperText: 'They are told once the leave is approved.',
+                ),
+                items: [
+                  const DropdownMenuItem<String?>(value: null, child: Text('Nobody named')),
+                  ..._coverCandidates.map((person) => DropdownMenuItem<String?>(
+                        value: person.id,
+                        child: Text(
+                          person.position == null ? person.name : '${person.name}, ${person.position}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      )),
+                ],
+                onChanged: (value) => setState(() => _coverId = value),
+              ),
+            ],
             if (_error != null) ...[
               const SizedBox(height: 12),
               Text(_error!, style: TextStyle(color: context.palette.danger, fontSize: 13)),

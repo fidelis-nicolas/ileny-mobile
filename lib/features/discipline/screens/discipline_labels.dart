@@ -1,4 +1,4 @@
-import 'package:intl/intl.dart';
+import '../../../core/format/formatters.dart';
 
 /// Display helpers shared by the discipline screens.
 ///
@@ -18,5 +18,5 @@ String humaniseEnum(String enumName) {
 String formatCaseDate(String iso) {
   final date = DateTime.tryParse(iso);
   if (date == null) return iso;
-  return DateFormat('d MMM y').format(date);
+  return formatDay(date);
 }

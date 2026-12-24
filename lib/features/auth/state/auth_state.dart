@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import '../data/auth_models.dart';
 import '../data/auth_repository.dart';
 
-enum AuthStatus { unknown, authenticated, unauthenticated }
+/// [offline]: a session may be stored, but the server could not be reached on
+/// launch to confirm it. Shown as a retry screen rather than the sign-in form.
+enum AuthStatus { unknown, authenticated, unauthenticated, offline }
 
 /// Single source of truth for "is there a session, and what can this user
 /// do" — cached in memory per plan.txt section 4 (roleNames/employeeId
@@ -49,10 +51,30 @@ class AuthState extends ChangeNotifier {
   bool hasAnyPermission(Iterable<String> required) =>
       required.any(permissions.contains);
 
+  /// Why the last cold-start check could not finish, while [status] is
+  /// [AuthStatus.offline].
+  String? offlineMessage;
+
   Future<void> bootstrap() async {
-    final me = await _authRepository.restoreSession();
-    currentUser = me;
-    status = me != null ? AuthStatus.authenticated : AuthStatus.unauthenticated;
+    try {
+      final me = await _authRepository.restoreSession();
+      currentUser = me;
+      offlineMessage = null;
+      status = me != null ? AuthStatus.authenticated : AuthStatus.unauthenticated;
+    } on SessionUnavailableException catch (e) {
+      // The stored session may be fine; the server just could not be asked.
+      offlineMessage = e.message;
+      status = AuthStatus.offline;
+    }
+    notifyListeners();
+  }
+
+  /// From the offline screen: give up on the stored session and sign in afresh.
+  Future<void> abandonStoredSession() async {
+    await _authRepository.logout();
+    currentUser = null;
+    offlineMessage = null;
+    status = AuthStatus.unauthenticated;
     notifyListeners();
   }
 

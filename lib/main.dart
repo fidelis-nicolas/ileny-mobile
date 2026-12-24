@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -24,7 +27,10 @@ import 'features/employees/data/employee_repository.dart';
 import 'features/leave/data/leave_repository.dart';
 import 'features/notifications/data/notification_repository.dart';
 import 'features/payroll/data/payroll_repository.dart';
+import 'features/policies/policy_repository.dart';
 import 'features/performance/data/performance_repository.dart';
+import 'features/recruitment/data/recruitment_repository.dart';
+import 'features/home/data/overview_repository.dart';
 import 'features/payslips/data/payslip_repository.dart';
 import 'features/notifications/state/notifications_state.dart';
 import 'features/whistleblow/data/whistleblow_repository.dart';
@@ -32,11 +38,27 @@ import 'features/whistleblow/data/whistleblow_repository.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Best-effort: a Firebase misconfiguration (still-placeholder credentials,
-  // see firebase_options.dart) must never block app startup — push simply
-  // stays off for the session and NotificationsState's polling covers it.
+  // The fonts ship in assets/fonts. Never download them: a first launch without signal would
+  // otherwise show the platform font, and it saves a request to Google on every new install.
+  GoogleFonts.config.allowRuntimeFetching = false;
+  LicenseRegistry.addLicense(() async* {
+    for (final family in ['Fraunces', 'Inter']) {
+      final text = await rootBundle.loadString('assets/fonts/OFL-$family.txt');
+      yield LicenseEntryWithLineBreaks([family], text);
+    }
+  });
+
+  // Best-effort: a Firebase misconfiguration must never block app startup —
+  // push simply stays off for the session and NotificationsState's polling
+  // covers it. Both platforms are configured now, so this failing means
+  // something is wrong rather than merely unfinished; it is still caught,
+  // because a notification channel is not worth a launch failure.
+  // See firebase_options.dart.
   try {
-    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+    final options = DefaultFirebaseOptions.currentPlatformOrNull;
+    await (options == null
+        ? Firebase.initializeApp()
+        : Firebase.initializeApp(options: options));
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   } catch (e) {
     debugPrint('Firebase.initializeApp failed (push disabled for this session): $e');
@@ -66,7 +88,10 @@ void main() async {
   final payrollRepository = PayrollRepository(dioClient: dioClient);
   final subscriptionRepository = SubscriptionRepository(dioClient: dioClient);
   final documentRepository = DocumentRepository(dioClient: dioClient);
+  final policyRepository = PolicyRepository(dioClient: dioClient);
   final whistleblowRepository = WhistleblowRepository(dioClient: dioClient);
+  final recruitmentRepository = RecruitmentRepository(dioClient: dioClient);
+  final overviewRepository = OverviewRepository(dioClient: dioClient);
   final notificationsState = NotificationsState(repository: notificationRepository);
   final pushNotificationService = PushNotificationService(
     notificationRepository: notificationRepository,
@@ -102,7 +127,10 @@ void main() async {
     payrollRepository: payrollRepository,
     subscriptionRepository: subscriptionRepository,
     documentRepository: documentRepository,
+    policyRepository: policyRepository,
     whistleblowRepository: whistleblowRepository,
+    recruitmentRepository: recruitmentRepository,
+    overviewRepository: overviewRepository,
     tokenStorage: tokenStorage,
     router: router,
   ));
@@ -125,7 +153,10 @@ class MyApp extends StatelessWidget {
     required this.payrollRepository,
     required this.subscriptionRepository,
     required this.documentRepository,
+    required this.policyRepository,
     required this.whistleblowRepository,
+    required this.recruitmentRepository,
+    required this.overviewRepository,
     required this.tokenStorage,
     required this.router,
   });
@@ -144,7 +175,10 @@ class MyApp extends StatelessWidget {
   final PayrollRepository payrollRepository;
   final SubscriptionRepository subscriptionRepository;
   final DocumentRepository documentRepository;
+  final PolicyRepository policyRepository;
   final WhistleblowRepository whistleblowRepository;
+  final RecruitmentRepository recruitmentRepository;
+  final OverviewRepository overviewRepository;
   /// Provided so EmployeeAvatar can hand the bearer token to the image loader —
   /// /files/** is authenticated and CachedNetworkImage does not go through dio.
   final TokenStorage tokenStorage;
@@ -170,7 +204,10 @@ class MyApp extends StatelessWidget {
         Provider.value(value: payrollRepository),
         Provider.value(value: subscriptionRepository),
         Provider.value(value: documentRepository),
+        Provider.value(value: policyRepository),
         Provider.value(value: whistleblowRepository),
+        Provider.value(value: recruitmentRepository),
+        Provider.value(value: overviewRepository),
         Provider.value(value: tokenStorage),
       ],
       child: MaterialApp.router(

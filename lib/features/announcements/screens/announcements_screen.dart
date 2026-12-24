@@ -13,7 +13,11 @@ import 'create_announcement_screen.dart';
 /// Read-only for everyone; authoring (create/publish) is Tier B, role-gated
 /// to HR Manager/Org Admin, as of Phase 4.
 class AnnouncementsScreen extends StatefulWidget {
-  const AnnouncementsScreen({super.key});
+  const AnnouncementsScreen({super.key, this.embedded = false});
+
+  /// True inside the Inbox tab, which brings its own app bar; "New announcement" then sits
+  /// in a button at the foot of the list instead of the app bar.
+  final bool embedded;
 
   @override
   State<AnnouncementsScreen> createState() => _AnnouncementsScreenState();
@@ -35,7 +39,14 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     final isManager = context.watch<AuthState>().hasAnyPermission(kAnnouncementAuthorPermissions);
 
     return Scaffold(
-      appBar: AppBar(
+      floatingActionButton: widget.embedded && isManager
+          ? FloatingActionButton.extended(
+              onPressed: _openCreate,
+              icon: const Icon(Icons.add),
+              label: const Text('New announcement'),
+            )
+          : null,
+      appBar: widget.embedded ? null : AppBar(
         title: const Text('Announcements'),
         actions: [
           if (isManager)
@@ -55,11 +66,11 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
           return ListTile(
             leading: Icon(
               poll == null ? Icons.campaign_outlined : Icons.bar_chart_rounded,
-              color: context.palette.primary,
+              color: context.palette.textMuted,
             ),
             title: Text(
               announcement.title,
-              style: TextStyle(color: context.palette.primary, fontWeight: FontWeight.w600),
+              style: TextStyle(color: context.palette.textHeading, fontWeight: FontWeight.w500),
             ),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

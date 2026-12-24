@@ -1,5 +1,6 @@
 // ignore_for_file: prefer_initializing_formals
 import 'package:dio/dio.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/dio_client.dart';
@@ -14,9 +15,7 @@ class AttendanceRepository {
   /// Self-service clock-in: omits `employeeId` so the backend resolves the
   /// employee from the authenticated user rather than trusting a client-sent
   /// id. `source: GEOFENCE` makes the backend verify `latitude`/`longitude`
-  /// against the employee's branch radius (see `AttendanceService
-  /// .validateAttendanceSource`); it rejects with a 403/400 message this
-  /// client surfaces as-is (e.g. "You are outside the branch geofence").
+  /// against the geofences of the employee's permitted branches.
   Future<AttendanceResponse> clockIn({
     required double latitude,
     required double longitude,
@@ -29,9 +28,7 @@ class AttendanceRepository {
   }
 
   /// QR clock-in: the employee scans the code posted at their branch and the
-  /// backend checks the scanned token against the branch *it* has on file for
-  /// them. No position is sent — `QR_CODE` validation is token-only, so being
-  /// physically at the branch is proven by having scanned its code.
+  /// backend checks the token against the employee's permitted branches.
   ///
   /// The backend gates this on a paid subscription and on `QR_CODE` being in
   /// the tenant's `allowedAttendanceSources`; both refusals come back as 403s
@@ -40,40 +37,123 @@ class AttendanceRepository {
     return _clockIn({'source': 'QR_CODE', 'qrToken': qrToken});
   }
 
-  Future<AttendanceResponse> _clockIn(Map<String, dynamic> data) async {
+  Future<AttendanceResponse> _clockIn(Map<String, dynamic> data) {
+    return _punch('/attendance/clock-in', data);
+  }
+
+  /// Sends one tap of the clock button. The tap gets one Idempotency-Key, and a request that
+  /// never got an answer (the connection dropped, or the reply timed out) is sent once more with
+  /// the same key: the server recognises it and returns the record the first one made, instead
+  /// of "Already clocked in today". A refusal the server did answer is never retried.
+  Future<AttendanceResponse> _punch(String path, Map<String, dynamic> data) async {
+    final options = Options(headers: {'Idempotency-Key': const Uuid().v4()});
+    for (var attempt = 1; ; attempt++) {
+      try {
+        final response = await _dioClient.dio.post<Map<String, dynamic>>(path, data: data, options: options);
+        return AttendanceResponse.fromJson(response.data!);
+      } on DioException catch (e) {
+        final unanswered = e.type == DioExceptionType.connectionError ||
+            e.type == DioExceptionType.receiveTimeout ||
+            e.type == DioExceptionType.sendTimeout ||
+            e.type == DioExceptionType.connectionTimeout;
+        if (unanswered && attempt < 2) continue;
+        throw ApiException.fromDioException(e);
+      }
+    }
+  }
+
+  /// The server's time in the organisation's timezone, for the clock face. Null when the server
+  /// is older than this endpoint, and the face then falls back to the phone's clock.
+  Future<ServerTime?> serverTime() async {
     try {
-      final response = await _dioClient.dio.post<Map<String, dynamic>>(
-        '/attendance/clock-in',
-        data: data,
+      final response = await _dioClient.dio.get<Map<String, dynamic>>('/time');
+      return ServerTime.fromJson(response.data!);
+    } on DioException {
+      return null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// Clock-out runs the same source validation as clock-in, but against the
+  /// method being used *now*: [source] need not be the one the day was opened
+  /// with, so a QR clock-in at the gate can be closed by GPS from a desk where
+  /// the organisation allows both.
+  ///
+  /// The evidence still has to match the method — GEOFENCE needs
+  /// `latitude`/`longitude` inside the branch radius, QR_CODE a freshly scanned
+  /// [qrToken]. The backend uses the clock-in's source when no method or proof is supplied.
+  Future<AttendanceResponse> clockOut(
+    String employeeId, {
+    String? source,
+    double? latitude,
+    double? longitude,
+    String? qrToken,
+  }) {
+    return _punch('/attendance/$employeeId/clock-out', {
+      'source': ?source,
+      'latitude': ?latitude,
+      'longitude': ?longitude,
+      'qrToken': ?qrToken,
+    });
+  }
+
+  Future<AttendanceRosterWeek?> myRoster() async {
+    try {
+      final response = await _dioClient.dio.get<Map<String, dynamic>>('/attendance/roster/me');
+      return AttendanceRosterWeek.fromJson(response.data!);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return null;
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  /// Where the phone is against the employee's branches. Null when the server is older than this
+  /// endpoint or the account may not clock in, so the screen simply says nothing.
+  Future<LocationCheck?> locationCheck(double latitude, double longitude) async {
+    try {
+      final response = await _dioClient.dio.get<Map<String, dynamic>>(
+        '/attendance/me/location-check',
+        queryParameters: {'lat': latitude, 'lng': longitude},
       );
-      return AttendanceResponse.fromJson(response.data!);
+      return LocationCheck.fromJson(response.data!);
+    } on DioException catch (e) {
+      final code = e.response?.statusCode;
+      if (code == 404 || code == 403) return null;
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  /// The signed-in employee's lateness charges, newest first.
+  Future<List<LatenessCharge>> myLatenessCharges() async {
+    try {
+      final response = await _dioClient.dio.get<List<dynamic>>('/attendance-penalties/me');
+      return (response.data ?? const [])
+          .map((item) => LatenessCharge.fromJson(item as Map<String, dynamic>))
+          .toList();
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return const [];
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  /// Asks for a lateness charge to be waived; a manager decides.
+  Future<void> askForWaiver(String chargeId, String reason) async {
+    try {
+      await _dioClient.dio.post<void>('/attendance-penalties/me/$chargeId/waiver-request', data: {'reason': reason});
     } on DioException catch (e) {
       throw ApiException.fromDioException(e);
     }
   }
 
-  /// Clock-out re-runs the same source validation as clock-in, against the
-  /// *original* clock-in's source rather than anything the client picks. So a
-  /// GEOFENCE clock-in must be closed with `latitude`/`longitude`, and a
-  /// QR_CODE one with a freshly scanned [qrToken]; sources that need neither
-  /// (MANUAL, BIOMETRIC_DEVICE…) can be closed with both omitted.
-  Future<AttendanceResponse> clockOut(
-    String employeeId, {
-    double? latitude,
-    double? longitude,
-    String? qrToken,
-  }) async {
+  Future<AttendanceLocationSchedule?> myLocationSchedule() async {
     try {
-      final response = await _dioClient.dio.post<Map<String, dynamic>>(
-        '/attendance/$employeeId/clock-out',
-        data: {
-          if (latitude != null) 'latitude': latitude,
-          if (longitude != null) 'longitude': longitude,
-          if (qrToken != null) 'qrToken': qrToken,
-        },
+      final response = await _dioClient.dio.get<Map<String, dynamic>>(
+        '/attendance/location-assignments/me',
       );
-      return AttendanceResponse.fromJson(response.data!);
+      return AttendanceLocationSchedule.fromJson(response.data!);
     } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return null;
       throw ApiException.fromDioException(e);
     }
   }
@@ -154,6 +234,16 @@ class AttendanceRepository {
       return response.data!
           .map((e) => AttendanceResponse.fromJson(e as Map<String, dynamic>))
           .toList();
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  Future<AttendanceResponse> kioskPunch(String token, String action) async {
+    try {
+      final response = await _dioClient.dio.post<Map<String, dynamic>>(
+        '/attendance/kiosk/punch', data: {'token': token, 'action': action});
+      return AttendanceResponse.fromJson(response.data!);
     } on DioException catch (e) {
       throw ApiException.fromDioException(e);
     }

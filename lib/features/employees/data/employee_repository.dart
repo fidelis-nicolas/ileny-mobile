@@ -96,9 +96,9 @@ class EmployeeRepository {
       final response = await _dioClient.dio.get<Map<String, dynamic>>(
         '/employees',
         queryParameters: {
-          if (status != null) 'status': status,
-          if (departmentId != null) 'departmentId': departmentId,
-          if (branchId != null) 'branchId': branchId,
+          'status': ?status,
+          'departmentId': ?departmentId,
+          'branchId': ?branchId,
           'page': page,
           'size': size,
         },

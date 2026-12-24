@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'app_colors.dart';
 import 'app_shape.dart';
 import 'app_typography.dart';
+import 'ileny_theme.dart';
 
 /// The app's two themes, both built from the same [AppPalette] so a token
 /// changes in one place and lands everywhere.
@@ -22,6 +23,8 @@ class AppTheme {
 
   static ThemeData _build(AppPalette palette) {
     final isDark = palette.brightness == Brightness.dark;
+    // The design's own tokens, registered beside [AppPalette] so new code can read `context.il`.
+    final il = isDark ? IlenyColors.dark : IlenyColors.light;
 
     final colorScheme = ColorScheme(
       brightness: palette.brightness,
@@ -66,7 +69,7 @@ class AppTheme {
       canvasColor: palette.background,
       textTheme: textTheme,
       // Registered here so `context.palette` works anywhere under the app.
-      extensions: [palette],
+      extensions: [palette, il],
 
       iconTheme: IconThemeData(color: palette.textBody, size: 22),
       primaryIconTheme: IconThemeData(color: palette.primary),
@@ -94,8 +97,8 @@ class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.lgAll,
-          side: BorderSide(color: palette.border),
+          borderRadius: AppRadius.mdAll,
+          side: BorderSide(color: il.line),
         ),
       ),
 
@@ -107,13 +110,13 @@ class AppTheme {
 
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: palette.inputFill,
+        fillColor: il.surface,
         hintStyle: textTheme.bodyMedium?.copyWith(color: palette.textMuted),
         labelStyle: textTheme.bodyMedium?.copyWith(color: palette.textMuted),
-        floatingLabelStyle: textTheme.labelMedium?.copyWith(color: palette.primary),
+        floatingLabelStyle: textTheme.labelMedium?.copyWith(color: il.accent),
         prefixIconColor: palette.textMuted,
         suffixIconColor: palette.textMuted,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         border: OutlineInputBorder(
           borderRadius: AppRadius.mdAll,
           borderSide: BorderSide(color: palette.inputBorder),
@@ -124,7 +127,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: AppRadius.mdAll,
-          borderSide: BorderSide(color: palette.primary, width: 1.5),
+          borderSide: BorderSide(color: il.accent, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: AppRadius.mdAll,
@@ -132,7 +135,7 @@ class AppTheme {
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: AppRadius.mdAll,
-          borderSide: BorderSide(color: palette.danger, width: 1.5),
+          borderSide: BorderSide(color: palette.danger, width: 2),
         ),
         errorStyle: textTheme.bodySmall?.copyWith(color: palette.danger),
       ),
@@ -142,8 +145,8 @@ class AppTheme {
       // than the app's main button colour.
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: palette.primary,
-          foregroundColor: palette.onPrimary,
+          backgroundColor: il.primary,
+          foregroundColor: il.onPrimary,
           disabledBackgroundColor: palette.surfaceAlt,
           disabledForegroundColor: palette.textMuted,
           elevation: 0,
@@ -156,8 +159,10 @@ class AppTheme {
 
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: palette.primary,
-          foregroundColor: palette.onPrimary,
+          backgroundColor: il.primary,
+          foregroundColor: il.onPrimary,
+          disabledBackgroundColor: il.surfaceTint,
+          disabledForegroundColor: il.inkMuted,
           minimumSize: const Size.fromHeight(52),
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
           textStyle: textTheme.labelLarge,
@@ -166,10 +171,10 @@ class AppTheme {
 
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: palette.primary,
+          foregroundColor: il.ink,
           backgroundColor: Colors.transparent,
           minimumSize: const Size.fromHeight(52),
-          side: BorderSide(color: palette.border),
+          side: BorderSide(color: il.lineStrong),
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
           textStyle: textTheme.labelLarge,
         ),
@@ -177,10 +182,12 @@ class AppTheme {
 
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: palette.primary,
+          foregroundColor: il.accent,
+          minimumSize: const Size(48, 48),
           textStyle: textTheme.labelMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-            color: palette.primary,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: il.accent,
           ),
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.smAll),
         ),
@@ -190,38 +197,36 @@ class AppTheme {
       // indicator and the taller touch target are half of why current apps
       // read as current.
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: palette.surface,
+        backgroundColor: il.surface,
         surfaceTintColor: Colors.transparent,
         shadowColor: Colors.transparent,
-        indicatorColor: palette.primarySoft,
-        indicatorShape: const RoundedRectangleBorder(borderRadius: AppRadius.smAll),
+        indicatorColor: Colors.transparent,
         elevation: 0,
-        height: 68,
+        height: 72,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           return IconThemeData(
             size: 22,
-            color: states.contains(WidgetState.selected)
-                ? palette.primary
-                : palette.textMuted,
+            color: states.contains(WidgetState.selected) ? il.accent : il.inkMuted,
           );
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return textTheme.labelSmall?.copyWith(
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            color: selected ? palette.primary : palette.textMuted,
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            color: selected ? il.accent : il.inkMuted,
           );
         }),
       ),
 
       chipTheme: ChipThemeData(
-        backgroundColor: palette.surfaceAlt,
-        selectedColor: palette.primary,
-        disabledColor: palette.surfaceAlt,
-        side: BorderSide(color: palette.border),
-        labelStyle: textTheme.labelMedium?.copyWith(color: palette.textBody),
-        secondaryLabelStyle: textTheme.labelMedium?.copyWith(color: palette.onPrimary),
+        backgroundColor: il.surface,
+        selectedColor: il.accentTint,
+        disabledColor: il.surfaceTint,
+        side: BorderSide(color: il.lineStrong),
+        labelStyle: textTheme.labelMedium?.copyWith(color: il.inkSoft),
+        secondaryLabelStyle: textTheme.labelMedium?.copyWith(color: il.accent),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.smAll),
         showCheckmark: false,
@@ -240,7 +245,7 @@ class AppTheme {
         backgroundColor: palette.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.xlAll),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
         titleTextStyle: textTheme.headlineSmall,
         contentTextStyle: textTheme.bodyMedium,
       ),
@@ -261,36 +266,35 @@ class AppTheme {
         contentTextStyle: textTheme.bodyMedium?.copyWith(
           color: colorScheme.onInverseSurface,
         ),
-        actionTextColor: isDark ? AppColors.primary600 : AppColors.primary200,
+        actionTextColor: isDark ? il.primary : il.ok,
         behavior: SnackBarBehavior.floating,
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
         elevation: 0,
       ),
 
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: palette.primary,
-        linearTrackColor: palette.surfaceAlt,
+        color: il.accent,
+        linearTrackColor: il.track,
         circularTrackColor: Colors.transparent,
       ),
 
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return palette.onPrimary;
-          return palette.surface;
+          return Colors.white;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return palette.primary;
-          return palette.surfaceAlt;
+          if (states.contains(WidgetState.selected)) return il.primary;
+          return il.waiting;
         }),
-        trackOutlineColor: WidgetStateProperty.all(palette.border),
+        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       ),
 
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return palette.primary;
+          if (states.contains(WidgetState.selected)) return il.primary;
           return Colors.transparent;
         }),
-        checkColor: WidgetStateProperty.all(palette.onPrimary),
+        checkColor: WidgetStateProperty.all(il.onPrimary),
         side: BorderSide(color: palette.inputBorder, width: 1.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
       ),
@@ -303,19 +307,19 @@ class AppTheme {
       ),
 
       tabBarTheme: TabBarThemeData(
-        labelColor: palette.primary,
-        unselectedLabelColor: palette.textMuted,
+        labelColor: il.ink,
+        unselectedLabelColor: il.inkMuted,
         labelStyle: textTheme.titleSmall,
         unselectedLabelStyle: textTheme.titleSmall?.copyWith(
           fontWeight: FontWeight.w500,
         ),
-        indicatorColor: palette.primary,
-        indicatorSize: TabBarIndicatorSize.label,
-        dividerColor: palette.border,
+        indicatorColor: il.accent,
+        indicatorSize: TabBarIndicatorSize.tab,
+        dividerColor: il.line,
       ),
 
       badgeTheme: BadgeThemeData(
-        backgroundColor: palette.accent,
+        backgroundColor: il.attention,
         textColor: Colors.white,
         textStyle: textTheme.labelSmall?.copyWith(
           color: Colors.white,
@@ -324,16 +328,17 @@ class AppTheme {
       ),
 
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: palette.primary,
-        foregroundColor: palette.onPrimary,
+        backgroundColor: il.primary,
+        foregroundColor: il.onPrimary,
         elevation: 0,
         focusElevation: 0,
         hoverElevation: 0,
         highlightElevation: 0,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.lgAll),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
       ),
 
-      splashFactory: InkSparkle.splashFactory,
+      // A plain ink ripple: the sparkle reads as decoration, and the design has none.
+      splashFactory: InkRipple.splashFactory,
 
       pageTransitionsTheme: PageTransitionsTheme(
         builders: {

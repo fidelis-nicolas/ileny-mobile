@@ -16,7 +16,7 @@ class AppTypography {
   /// applies it to the display/headline/titleLarge slots.
   static TextStyle display({
     required double size,
-    FontWeight weight = FontWeight.w600,
+    FontWeight weight = FontWeight.w500,
     Color? color,
     double? height,
   }) {
@@ -30,18 +30,10 @@ class AppTypography {
     );
   }
 
-  /// The small-caps eyebrow used above section headings and as KPI labels —
-  /// the letterspaced counterweight to the serif display type.
+  /// A small label above a figure or a group. The redesign drops the letterspaced
+  /// small caps: it is plain 13px text in the muted ink.
   static TextStyle eyebrow(Color color) {
-    return GoogleFonts.inter(
-      fontSize: 11,
-      fontWeight: FontWeight.w500,
-      color: color,
-      height: 1.2,
-      // The web sets 0.14em; Flutter's letterSpacing is absolute, so this is
-      // that ratio resolved against the 11px size.
-      letterSpacing: 11 * 0.14,
-    );
+    return GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w400, color: color, height: 1.3);
   }
 
   /// Figures that sit in a column and must not jitter as they change — KPI
@@ -64,25 +56,25 @@ class AppTypography {
 
     return TextTheme(
       // Serif — display and headline slots.
-      displayLarge: display(size: 40, weight: FontWeight.w600, color: heading),
-      displayMedium: display(size: 34, weight: FontWeight.w600, color: heading),
-      displaySmall: display(size: 30, weight: FontWeight.w600, color: heading),
-      headlineLarge: display(size: 27, weight: FontWeight.w600, color: heading),
-      headlineMedium: display(size: 24, weight: FontWeight.w600, color: heading),
-      headlineSmall: display(size: 21, weight: FontWeight.w600, color: heading),
+      displayLarge: display(size: 40, color: heading),
+      displayMedium: display(size: 34, color: heading),
+      displaySmall: display(size: 30, color: heading),
+      headlineLarge: display(size: 28, color: heading, height: 1.2),
+      headlineMedium: display(size: 26, color: heading, height: 1.2),
+      headlineSmall: display(size: 21, color: heading, height: 1.3),
       // AppBar titles and card titles — the smallest size the serif still
       // carries comfortably.
-      titleLarge: display(size: 19, weight: FontWeight.w600, color: heading),
+      titleLarge: display(size: 18, color: heading, height: 1.3),
 
       // Inter — everything functional.
-      titleMedium: sans(16, FontWeight.w600, heading, height: 1.3),
-      titleSmall: sans(14, FontWeight.w600, heading, height: 1.3),
-      bodyLarge: sans(16, FontWeight.w400, body, height: 1.45),
-      bodyMedium: sans(14.5, FontWeight.w400, body, height: 1.45),
-      bodySmall: sans(12.5, FontWeight.w400, muted, height: 1.4),
-      labelLarge: sans(15, FontWeight.w600, heading, height: 1.2),
-      labelMedium: sans(13, FontWeight.w500, muted, height: 1.2),
-      labelSmall: sans(11, FontWeight.w500, muted, height: 1.2),
+      titleMedium: sans(15, FontWeight.w500, heading, height: 1.35),
+      titleSmall: sans(14, FontWeight.w500, heading, height: 1.35),
+      bodyLarge: sans(15, FontWeight.w400, heading, height: 1.45),
+      bodyMedium: sans(14, FontWeight.w400, body, height: 1.45),
+      bodySmall: sans(13, FontWeight.w400, muted, height: 1.4),
+      labelLarge: sans(16, FontWeight.w500, heading, height: 1.2),
+      labelMedium: sans(13, FontWeight.w400, muted, height: 1.25),
+      labelSmall: sans(12, FontWeight.w400, muted, height: 1.2),
     );
   }
 }

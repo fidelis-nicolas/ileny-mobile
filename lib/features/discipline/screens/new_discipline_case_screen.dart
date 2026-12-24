@@ -19,9 +19,7 @@ const _categories = [
   'POLICY_VIOLATION',
 ];
 
-/// `SALARY_DEDUCTION` needs a payroll-cycle id and is left off this list —
-/// no cycle picker in this narrow mobile slice (plan.txt Tier B).
-const _actionTypes = ['QUERY', 'VERBAL_WARNING', 'WRITTEN_WARNING', 'SUSPENSION', 'DISMISSAL'];
+const _actionTypes = ['QUERY', 'VERBAL_WARNING', 'WRITTEN_WARNING'];
 
 /// Pops `true` on success so [DisciplineCasesScreen] knows to refresh.
 /// Chains up to three backend calls: create the case, optionally record an
@@ -164,6 +162,7 @@ class _NewDisciplineCaseScreenState extends State<NewDisciplineCaseScreen> {
               onChanged: (value) => setState(() => _recordAction = value),
             ),
             if (_recordAction) ...[
+              const Text('Submit suspensions, dismissals and salary deductions for approval on web.'),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 initialValue: _actionType,
